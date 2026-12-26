@@ -49,7 +49,7 @@
         @endif
 
         <p class="text-xs text-gray-400 mt-6">
-            Commande #{{ $order->id }} — Table {{ $order->restaurantTable->number }}
+            Commande #{{ $order->id }} — Table {{ $order->table_number }}
         </p>
     </div>
 </body>

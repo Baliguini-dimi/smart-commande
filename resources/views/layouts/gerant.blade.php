@@ -7,7 +7,6 @@
     <title>@yield('title', 'Dashboard') — Smart Commande</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
-    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     <style>
         * { font-family: 'DM Sans', sans-serif; }
@@ -148,6 +147,13 @@
                 <x-heroicon-o-credit-card class="w-4 h-4 flex-shrink-0"/>
                 Mon abonnement
             </a>
+
+            <a href="{{ route('profile.edit') }}"
+                class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm transition-all
+                       text-blue-200 hover:bg-blue-800/60 hover:text-white">
+                <x-heroicon-o-user class="w-4 h-4 flex-shrink-0"/>
+                Mon profil
+            </a>
         </nav>
 
         {{-- User + Logout --}}
@@ -226,6 +232,14 @@
                         rounded-xl flex items-center gap-3 text-sm">
                 <x-heroicon-o-information-circle class="w-5 h-5 text-blue-500 flex-shrink-0"/>
                 {{ session('info') }}
+            </div>
+            @endif
+
+            @if($errors->any())
+            <div class="mb-4 bg-red-50 border border-red-200 text-red-800 px-4 py-3 rounded-xl text-sm">
+                @foreach($errors->all() as $message)
+                <p>{{ $message }}</p>
+                @endforeach
             </div>
             @endif
 

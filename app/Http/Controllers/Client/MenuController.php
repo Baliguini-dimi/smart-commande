@@ -3,139 +3,91 @@
 namespace App\Http\Controllers\Client;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Client\StoreOrderRequest;
+use App\Models\Order;
 use App\Models\Restaurant;
 use App\Models\RestaurantTable;
-use App\Models\Menu;
-use App\Models\Order;
-use App\Models\OrderItem;
-use App\Models\Dish;
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
+use App\Services\OrderService;
 
 class MenuController extends Controller
 {
-    // ── Affiche le menu au client ─────────────────────
+    private const STATUS_LABELS = [
+        'pending' => 'En attente',
+        'preparing' => 'En préparation',
+        'ready' => 'Prêt à servir',
+        'served' => 'Servi',
+    ];
+
+    public function __construct(private OrderService $orders) {}
+
     public function show(string $slug, string $tableNumber)
     {
-        // Trouve le restaurant via son slug
-        $restaurant = Restaurant::where('slug', $slug)
-            ->where('is_active', true)
-            ->firstOrFail();
+        $restaurant = $this->findRestaurant($slug);
 
-        // Vérifie l'abonnement actif
-        if (!$restaurant->hasActiveSubscription()) {
+        if (! $restaurant->hasActiveSubscription()) {
             return view('client.expired', compact('restaurant'));
         }
 
-        // Trouve la table
-        $table = RestaurantTable::where('restaurant_id', $restaurant->id)
-            ->where('number', $tableNumber)
-            ->where('is_active', true)
-            ->firstOrFail();
+        $table = $this->findTable($restaurant, $tableNumber);
 
-        // Récupère le menu actif avec catégories et plats disponibles
-        $menu = Menu::where('restaurant_id', $restaurant->id)
+        $menu = $restaurant->menus()
             ->where('is_active', true)
-            ->with(['categories' => function($q) {
-                $q->orderBy('sort_order')
-                  ->with(['dishes' => function($q) {
-                      $q->where('is_available', true)
-                        ->orderBy('sort_order');
-                  }]);
-            }])
+            ->with(['categories.dishes' => fn ($dishes) => $dishes->where('is_available', true)])
             ->first();
 
-        if (!$menu) {
+        if (! $menu) {
             return view('client.no-menu', compact('restaurant'));
         }
 
         return view('client.menu', compact('restaurant', 'table', 'menu'));
     }
 
-    // ── Enregistre la commande ────────────────────────
-    public function placeOrder(Request $request, string $slug, string $tableNumber)
+    public function placeOrder(StoreOrderRequest $request, string $slug, string $tableNumber)
     {
-        $request->validate([
-            'items'              => 'required|array|min:1',
-            'items.*.dish_id'   => 'required|integer|exists:dishes,id',
-            'items.*.quantity'  => 'required|integer|min:1|max:20',
-            'payment_method'     => 'required|in:wave,orange_money,cash',
-            'client_note'        => 'nullable|string|max:300',
-        ]);
+        $restaurant = $this->findOpenRestaurant($slug);
+        $order = $this->orders->place($restaurant, $this->findTable($restaurant, $tableNumber), $request->validated());
 
-        $restaurant = Restaurant::where('slug', $slug)->firstOrFail();
-        $table = RestaurantTable::where('restaurant_id', $restaurant->id)
-            ->where('number', $tableNumber)
-            ->firstOrFail();
-
-        // Calcule le total et vérifie les plats
-        $total = 0;
-        $orderItems = [];
-
-        foreach ($request->items as $item) {
-            $dish = Dish::where('id', $item['dish_id'])
-                ->where('is_available', true)
-                ->firstOrFail();
-
-            $subtotal = $dish->price * $item['quantity'];
-            $total   += $subtotal;
-
-            $orderItems[] = [
-                'dish_id'    => $dish->id,
-                'quantity'   => $item['quantity'],
-                'unit_price' => $dish->price,
-                'subtotal'   => $subtotal,
-                'note'       => $item['note'] ?? null,
-            ];
-        }
-
-        // Crée la commande dans une transaction
-        $order = DB::transaction(function () use (
-            $restaurant, $table, $request, $total, $orderItems
-        ) {
-            $order = Order::create([
-                'restaurant_id'      => $restaurant->id,
-                'restaurant_table_id'=> $table->id,
-                'status'             => 'pending',
-                'total_amount'       => $total,
-                'payment_method'     => $request->payment_method,
-                'payment_status'     => 'pending',
-                'client_note'        => $request->client_note,
-            ]);
-
-            foreach ($orderItems as $item) {
-                $order->orderItems()->create($item);
-            }
-
-            return $order;
-        });
-
-        // Réponse JSON pour le frontend
         return response()->json([
-            'success'  => true,
-            'order_id' => $order->id,
-            'total'    => $order->total_amount,
-            'message'  => 'Commande envoyée avec succès !',
+            'success' => true,
+            'order_id' => $order->public_id,
+            'total' => $order->total_amount,
+            'message' => 'Commande envoyée avec succès !',
         ]);
     }
 
-    // ── Retourne le statut d'une commande ─────────────
-    public function orderStatus(int $orderId)
+    public function callWaiter(string $slug, string $tableNumber)
     {
-        $order = Order::findOrFail($orderId);
+        $table = $this->findTable($this->findOpenRestaurant($slug), $tableNumber);
+        $table->update(['waiter_called_at' => now()]);
 
-        $labels = [
-            'pending'   => 'En attente',
-            'preparing' => 'En préparation',
-            'ready'     => 'Prêt à servir',
-            'served'    => 'Servi',
-        ];
+        return response()->json(['success' => true, 'message' => 'Votre appel a été transmis au restaurant.']);
+    }
 
+    public function orderStatus(Order $order)
+    {
         return response()->json([
-            'status'       => $order->status,
-            'label'        => $labels[$order->status] ?? 'Inconnu',
-            'total'        => $order->total_amount,
-            'payment'      => $order->payment_status,
+            'status' => $order->status,
+            'label' => self::STATUS_LABELS[$order->status] ?? 'Inconnu',
+            'total' => $order->total_amount,
+            'payment' => $order->payment_status,
         ]);
+    }
+
+    private function findRestaurant(string $slug): Restaurant
+    {
+        return Restaurant::where('slug', $slug)->where('is_active', true)->firstOrFail();
+    }
+
+    private function findOpenRestaurant(string $slug): Restaurant
+    {
+        $restaurant = $this->findRestaurant($slug);
+        abort_unless($restaurant->hasActiveSubscription(), 403, 'Ce restaurant ne prend pas de commande pour le moment.');
+
+        return $restaurant;
+    }
+
+    private function findTable(Restaurant $restaurant, string $number): RestaurantTable
+    {
+        return $restaurant->tables()->where('number', $number)->where('is_active', true)->firstOrFail();
     }
 }

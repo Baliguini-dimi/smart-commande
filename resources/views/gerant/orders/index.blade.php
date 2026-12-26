@@ -39,6 +39,21 @@
     </div>
 </div>
 
+{{-- Appels de serveur --}}
+@foreach($callingTables as $table)
+<div class="mb-4 bg-amber-50 border border-amber-200 rounded-2xl px-5 py-3 flex items-center justify-between gap-3">
+    <p class="text-sm font-semibold text-amber-800">
+        La table {{ $table->number }} appelle un serveur ({{ $table->waiter_called_at->diffForHumans() }})
+    </p>
+    <form method="POST" action="{{ route('gerant.tables.answerCall', $table) }}">
+        @csrf @method('PATCH')
+        <button class="px-4 py-2 rounded-xl text-xs font-bold bg-amber-100 text-amber-700 hover:bg-amber-200">
+            C'est fait
+        </button>
+    </form>
+</div>
+@endforeach
+
 {{-- Liste des commandes --}}
 <div id="orders-list">
     @forelse($orders as $order)
@@ -54,7 +69,7 @@
                     <span class="text-xs leading-none opacity-70">Table</span>
                     <span class="text-sm font-extrabold leading-none"
                           style="font-family:'Plus Jakarta Sans',sans-serif">
-                        {{ $order->restaurantTable->number }}
+                        {{ $order->table_number }}
                     </span>
                 </div>
                 <div>
@@ -102,7 +117,7 @@
                         {{ $item->quantity }}
                     </span>
                     <span class="text-sm text-gray-800 font-medium">
-                        {{ $item->dish->name }}
+                        {{ $item->dish_name }}
                     </span>
                     @if($item->note)
                         <span class="text-xs text-amber-600 italic">
@@ -126,9 +141,8 @@
         </div>
 
         {{-- Actions statut --}}
-        @if($order->status !== 'served')
-        <div class="px-5 py-3 border-t border-gray-100 bg-gray-50 flex items-center gap-2">
-            <span class="text-xs text-gray-400 font-medium mr-1">Changer statut :</span>
+        @if($order->status !== 'served' || !$order->isPaid())
+        <div class="px-5 py-3 border-t border-gray-100 bg-gray-50 flex flex-wrap items-center gap-2">
 
             @php
                 $nextStatuses = [
@@ -146,6 +160,16 @@
                 {{ $next['label'] }}
             </button>
             @endforeach
+
+            @unless($order->isPaid())
+            <form method="POST" action="{{ route('gerant.orders.payCash', $order) }}"
+                  onsubmit="return confirm('Confirmer la réception de {{ number_format($order->total_amount, 0, ',', ' ') }} F en espèces ?')">
+                @csrf @method('PATCH')
+                <button class="px-4 py-2 rounded-xl text-xs font-bold bg-green-100 text-green-700 hover:bg-green-200">
+                    Encaisser en espèces
+                </button>
+            </form>
+            @endunless
 
             {{-- Paiement --}}
             <div class="ml-auto flex items-center gap-1.5">
@@ -192,6 +216,7 @@ async function updateOrderStatus(orderId, newStatus) {
             method: 'PATCH',
             headers: {
                 'Content-Type':  'application/json',
+                'Accept':        'application/json',
                 'X-CSRF-TOKEN':  document.querySelector('meta[name="csrf-token"]').content,
             },
             body: JSON.stringify({ status: newStatus }),

@@ -9,9 +9,9 @@ class SuperAdminMiddleware
 {
     public function handle(Request $request, Closure $next)
     {
-        if (!auth()->check() || !auth()->user()->isSuperAdmin()) {
+        if (! auth()->check() || ! auth()->user()->isSuperAdmin()) {
             return redirect()->route('login')
-                   ->with('error', 'Accès super administrateur uniquement.');
+                ->with('error', 'Accès super administrateur uniquement.');
         }
 
         return $next($request);

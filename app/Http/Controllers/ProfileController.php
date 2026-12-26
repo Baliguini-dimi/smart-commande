@@ -48,6 +48,13 @@ class ProfileController extends Controller
 
         $user = $request->user();
 
+        // Deleting the account would also delete the restaurant and its sales.
+        if ($user->restaurant?->orders()->exists()) {
+            return back()->withErrors([
+                'password' => 'Ce compte est lié à un restaurant qui a des ventes. Contactez le support pour le fermer.',
+            ], 'userDeletion');
+        }
+
         Auth::logout();
 
         $user->delete();

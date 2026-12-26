@@ -11,8 +11,8 @@ return new class extends Migration
         Schema::table('users', function (Blueprint $table) {
             // Rôle : gerant ou super_admin
             $table->enum('role', ['gerant', 'super_admin'])
-                  ->default('gerant')
-                  ->after('email');
+                ->default('gerant')
+                ->after('email');
             $table->string('phone')->nullable()->after('role');
         });
     }

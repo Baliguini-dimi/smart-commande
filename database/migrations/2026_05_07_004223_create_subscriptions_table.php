@@ -20,12 +20,12 @@ return new class extends Migration
             $table->timestamps();
 
             $table->foreign('restaurant_id')
-                  ->references('id')->on('restaurants')
-                  ->onDelete('cascade');
+                ->references('id')->on('restaurants')
+                ->onDelete('cascade');
 
             $table->foreign('plan_id')
-                  ->references('id')->on('plans')
-                  ->onDelete('cascade');
+                ->references('id')->on('plans')
+                ->onDelete('cascade');
         });
     }
 

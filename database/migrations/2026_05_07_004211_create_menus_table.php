@@ -11,8 +11,8 @@ return new class extends Migration
         Schema::create('menus', function (Blueprint $table) {
             $table->id();
             $table->foreignId('restaurant_id')
-                  ->constrained()
-                  ->onDelete('cascade');
+                ->constrained()
+                ->onDelete('cascade');
             $table->string('name');                    // Ex: Menu du midi, Carte des boissons
             $table->string('description')->nullable();
             $table->boolean('is_active')->default(true);

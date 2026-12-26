@@ -11,12 +11,12 @@ return new class extends Migration
         Schema::create('restaurants', function (Blueprint $table) {
             $table->id();
             $table->foreignId('user_id')
-                  ->constrained()
-                  ->onDelete('cascade');   // Si l'user est supprimé, le restaurant aussi
+                ->constrained()
+                ->onDelete('cascade');   // Si l'user est supprimé, le restaurant aussi
             $table->foreignId('plan_id')
-                  ->nullable()
-                  ->constrained()
-                  ->onDelete('set null');
+                ->nullable()
+                ->constrained()
+                ->onDelete('set null');
             $table->string('name');                          // Nom du restaurant
             $table->string('slug')->unique();                // URL unique ex: chez-kouame
             $table->string('logo')->nullable();              // Chemin vers le logo

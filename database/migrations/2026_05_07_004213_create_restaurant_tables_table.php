@@ -11,8 +11,8 @@ return new class extends Migration
         Schema::create('restaurant_tables', function (Blueprint $table) {
             $table->id();
             $table->foreignId('restaurant_id')
-                  ->constrained()
-                  ->onDelete('cascade');
+                ->constrained()
+                ->onDelete('cascade');
             $table->string('number');                    // Numéro ou nom : "Table 5", "Terrasse A"
             $table->string('zone')->nullable();          // Zone : Intérieur, Terrasse, Bar
             $table->string('qr_code_path')->nullable();  // Chemin vers l'image QR

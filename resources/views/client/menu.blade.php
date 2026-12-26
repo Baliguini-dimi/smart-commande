@@ -128,7 +128,7 @@
                         {{-- Contrôle quantité --}}
                         <div class="flex items-center gap-2" id="control-{{ $dish->id }}">
                             <div id="add-btn-{{ $dish->id }}">
-                                <button onclick="addToCart({{ $dish->id }}, '{{ addslashes($dish->name) }}', {{ $dish->price }})"
+                                <button onclick="addToCart({{ $dish->id }}, {{ Js::from($dish->name) }}, {{ $dish->price }})"
                                     class="bg-blue-600 text-white w-8 h-8 rounded-lg flex items-center
                                            justify-center hover:bg-blue-700 transition-colors font-bold text-lg">
                                     +
@@ -142,7 +142,7 @@
                                 </button>
                                 <span id="qty-{{ $dish->id }}"
                                       class="text-sm font-bold text-gray-900 w-5 text-center">0</span>
-                                <button onclick="addToCart({{ $dish->id }}, '{{ addslashes($dish->name) }}', {{ $dish->price }})"
+                                <button onclick="addToCart({{ $dish->id }}, {{ Js::from($dish->name) }}, {{ $dish->price }})"
                                     class="w-8 h-8 rounded-lg bg-blue-600 text-white flex items-center
                                            justify-center hover:bg-blue-700 font-bold">
                                     +
@@ -280,6 +280,13 @@
         let cart    = {};
         let orderId = null;
 
+        // Neutralise le HTML avant insertion dans la page
+        function escapeHtml(value) {
+            const el = document.createElement('span');
+            el.textContent = value;
+            return el.innerHTML;
+        }
+
         // ── Ajouter au panier ───────────────────────────
         function addToCart(dishId, dishName, price) {
             if (!cart[dishId]) {
@@ -347,7 +354,7 @@
             itemsEl.innerHTML = Object.entries(cart).map(([id, item]) => `
                 <div class="flex items-center justify-between py-3 border-b border-gray-100 last:border-0">
                     <div class="flex-1">
-                        <p class="text-sm font-semibold text-gray-800">${item.name}</p>
+                        <p class="text-sm font-semibold text-gray-800">${escapeHtml(item.name)}</p>
                         <p class="text-xs text-gray-400">
                             ${new Intl.NumberFormat('fr-FR').format(item.price)} F × ${item.qty}
                         </p>
@@ -359,7 +366,7 @@
                             −
                         </button>
                         <span class="text-sm font-bold w-5 text-center">${item.qty}</span>
-                        <button onclick="addToCart(${id}, '${item.name.replace(/'/g, "\\'")}', ${item.price})"
+                        <button onclick="addToCart(${id})"
                             class="w-7 h-7 rounded-lg bg-blue-600 text-white
                                    hover:bg-blue-700 flex items-center justify-center font-bold text-base">
                             +
@@ -392,8 +399,23 @@
         }
 
         // ── Appeler le serveur ──────────────────────────
-        function callWaiter() {
-            alert('Le serveur a été appelé. Il arrive bientôt !');
+        async function callWaiter() {
+            try {
+                const res = await fetch(
+                    {{ Js::from(route('client.call', ['slug' => $restaurant->slug, 'tableNumber' => $table->number])) }},
+                    {
+                        method: 'POST',
+                        headers: {
+                            'Accept': 'application/json',
+                            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+                        },
+                    }
+                );
+                const data = await res.json();
+                alert(res.ok ? data.message : 'Appel non transmis. Patientez une minute puis réessayez.');
+            } catch (error) {
+                alert('Connexion impossible. Appelez directement un serveur.');
+            }
         }
 
         // ── Soumettre la commande ───────────────────────
@@ -427,6 +449,7 @@
                         method:  'POST',
                         headers: {
                             'Content-Type': 'application/json',
+                            'Accept': 'application/json',
                             'X-CSRF-TOKEN': document.querySelector(
                                 'meta[name="csrf-token"]'
                             ).content,
@@ -453,6 +476,7 @@
                         method:  'POST',
                         headers: {
                             'Content-Type': 'application/json',
+                            'Accept': 'application/json',
                             'X-CSRF-TOKEN': document.querySelector(
                                 'meta[name="csrf-token"]'
                             ).content,
@@ -467,6 +491,8 @@
                         window.location.href = payData.payment_url;
                         return;
                     }
+
+                    alert('Votre commande est envoyée, mais le paiement mobile est indisponible. Réglez à la caisse.');
                 }
 
                 // ── Étape 3 : Cash ou succès ─────────────

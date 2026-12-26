@@ -90,7 +90,7 @@
                         <span class="text-xs text-blue-400 font-medium leading-none">Table</span>
                         <span class="text-lg font-extrabold text-blue-700 leading-none"
                               style="font-family:'Plus Jakarta Sans',sans-serif">
-                            {{ $order->restaurantTable->number }}
+                            {{ $order->table_number }}
                         </span>
                     </div>
                     <div>
@@ -98,7 +98,7 @@
                             {{ $order->orderItems->count() }} article(s)
                         </div>
                         <div class="text-xs text-gray-400 mt-0.5">
-                            {{ $order->orderItems->take(2)->map(fn($i) => $i->dish->name)->join(', ') }}
+                            {{ $order->orderItems->take(2)->map(fn($i) => $i->dish_name)->join(', ') }}
                             @if($order->orderItems->count() > 2) ... @endif
                         </div>
                         @if($order->client_note)

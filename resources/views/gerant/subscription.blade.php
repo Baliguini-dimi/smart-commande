@@ -121,11 +121,13 @@
                        text-gray-400 cursor-not-allowed">
                 Plan actuel
             </button>
-            @else
-            <button onclick="selectPlan({{ $plan->id }}, '{{ $plan->name }}', {{ $plan->price_monthly }})"
+            @endif
+
+            @if($currentPlan?->id !== $plan->id || !$restaurant->hasActiveSubscription() || $restaurant->subscription_expires_at->lt(now()->addDays(7)))
+            <button onclick="selectPlan({{ $plan->id }}, {{ Js::from($plan->name) }}, {{ $plan->price_monthly }})"
                 class="w-full py-2.5 rounded-xl text-sm font-bold transition-colors
                        bg-blue-600 text-white hover:bg-blue-700">
-                Choisir ce plan
+                {{ $currentPlan?->id === $plan->id ? 'Renouveler' : 'Choisir ce plan' }}
             </button>
             @endif
         </div>
@@ -160,7 +162,7 @@
                        text-sm font-semibold hover:bg-gray-50">
                 Annuler
             </button>
-            <button onclick="confirmPlan()"
+            <button id="plan-confirm" onclick="confirmPlan()"
                 class="flex-1 py-2.5 bg-blue-600 text-white rounded-xl
                        text-sm font-bold hover:bg-blue-700">
                 Confirmer
@@ -188,9 +190,31 @@
         selectedPlanId = null;
     }
 
-    function confirmPlan() {
-        // Intégration CinetPay à compléter
-        alert('Fonctionnalité de paiement en cours d\'intégration. Contactez le support pour activer votre abonnement.');
+    async function confirmPlan() {
+        const button = document.getElementById('plan-confirm');
+        button.disabled = true;
+
+        try {
+            const response = await fetch(`/dashboard/subscription/${selectedPlanId}`, {
+                method: 'POST',
+                headers: {
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+                },
+            });
+            const data = await response.json();
+
+            if (data.success && data.payment_url) {
+                window.location.href = data.payment_url;
+                return;
+            }
+
+            alert(data.message || 'Le paiement n\'a pas pu démarrer. Réessayez ou contactez le support.');
+        } catch (error) {
+            alert('Connexion impossible. Vérifiez votre réseau puis réessayez.');
+        }
+
+        button.disabled = false;
         closePlanModal();
     }
 </script>

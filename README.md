@@ -1,59 +1,69 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Smart Commande
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Application de commande pour restaurants et maquis. Le client scanne le QR code de sa table, consulte la carte, commande et paie en Mobile Money ou en espèces. Le gérant suit les commandes, ses tables, ses menus et ses ventes.
 
-## About Laravel
+## Rôles
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+- **Client** : aucun compte, accès par le QR code de la table.
+- **Gérant** : gère un restaurant depuis `/dashboard`.
+- **Administrateur** : gère la plateforme et les abonnements depuis `/admin`.
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+## Prérequis
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+- PHP 8.2 ou plus, avec les extensions `pdo_sqlite` ou `pdo_mysql`, `fileinfo` et `intl`
+- Composer 2 et Node.js 20.19 ou plus
+- SQLite pour le développement, MySQL ou MariaDB pour la production
 
-## Learning Laravel
+## Installation
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework. You can also check out [Laravel Learn](https://laravel.com/learn), where you will be guided through building a modern Laravel application.
+```bash
+composer setup
+php artisan storage:link
+composer dev
+```
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+`composer setup` installe les dépendances, crée le fichier `.env` à partir de `.env.example`, génère la clé et prépare la base.
 
-## Laravel Sponsors
+Pour charger des données de démonstration, en local seulement :
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
+```bash
+php artisan db:seed
+```
 
-### Premium Partners
+Comptes de démonstration : `gerant@example.test` et `admin@example.test`. Leur mot de passe est celui de `database/factories/UserFactory.php`. La carte est visible à l'adresse `/menu/maquis-demo/table/1`.
 
-- **[Vehikl](https://vehikl.com)**
-- **[Tighten Co.](https://tighten.co)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Redberry](https://redberry.international/laravel-development)**
-- **[Active Logic](https://activelogic.com)**
+Pour créer un vrai compte administrateur :
 
-## Contributing
+```bash
+php artisan app:create-admin
+```
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+## Paiement
 
-## Code of Conduct
+Les paiements mobiles passent par CinetPay. Renseigner `CINETPAY_API_KEY` et `CINETPAY_SITE_ID` dans `.env`. Sans ces clés, les commandes fonctionnent et le client est invité à régler à la caisse.
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+L'état d'un paiement est toujours relu auprès de CinetPay, avec contrôle du montant et de la devise. Le contenu de la notification reçue n'est jamais cru sur parole.
 
-## Security Vulnerabilities
+Un abonnement payé directement (espèces, transfert) peut être enregistré par l'administrateur depuis la liste des restaurants.
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+## Tests et qualité
 
-## License
+```bash
+php artisan test
+vendor/bin/pint --test
+composer audit
+npm audit
+```
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+## Organisation du code
+
+| Dossier | Contenu |
+|---|---|
+| `app/Http/Controllers` | Un dossier par rôle : `Client`, `Gerant`, `Admin` |
+| `app/Services` | Règles métier : commandes, paiements, abonnements, QR codes |
+| `app/Http/Middleware` | Accès par rôle et en-têtes de sécurité |
+| `tests/Feature` | Tests des parcours et des protections |
+
+## Mise à jour d'une base existante
+
+Les migrations du 26 décembre 2026 protègent l'historique des ventes et ne peuvent pas être annulées. Faire une sauvegarde de la base avant de lancer `php artisan migrate`.

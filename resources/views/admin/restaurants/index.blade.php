@@ -67,7 +67,7 @@
                     </td>
                     <td class="px-5 py-4">
                         <span class="text-sm font-bold text-white">
-                            {{ $restaurant->orders()->count() }}
+                            {{ $restaurant->orders_count }}
                         </span>
                     </td>
                     <td class="px-5 py-4">
@@ -88,6 +88,30 @@
                                 @endif
                             </button>
                         </form>
+
+                        <details class="mt-2">
+                            <summary class="text-xs text-blue-300 cursor-pointer">Enregistrer un abonnement</summary>
+                            <form method="POST" class="mt-2 space-y-2"
+                                  action="{{ route('admin.restaurants.subscribe', $restaurant) }}">
+                                @csrf
+                                <select name="plan_id" required aria-label="Plan"
+                                        class="w-full rounded-lg text-xs text-gray-900">
+                                    @foreach($plans as $plan)
+                                    <option value="{{ $plan->id }}" @selected($plan->id === $restaurant->plan_id)>
+                                        {{ $plan->name }} ({{ number_format($plan->price_monthly, 0, ',', ' ') }} F/mois)
+                                    </option>
+                                    @endforeach
+                                </select>
+                                <input type="number" name="months" value="1" min="1" max="12" required
+                                       aria-label="Nombre de mois" class="w-full rounded-lg text-xs text-gray-900">
+                                <input type="text" name="payment_ref" required maxlength="100"
+                                       placeholder="Référence du paiement" aria-label="Référence du paiement"
+                                       class="w-full rounded-lg text-xs text-gray-900">
+                                <button class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-blue-900 text-blue-200 hover:bg-blue-800">
+                                    Activer l'abonnement
+                                </button>
+                            </form>
+                        </details>
                     </td>
                 </tr>
                 @endforeach
