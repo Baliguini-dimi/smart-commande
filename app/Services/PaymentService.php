@@ -113,7 +113,7 @@ class PaymentService
                 'amount' => $order->total_amount,
                 'method' => $method->value,
                 'status' => 'success',
-                'cash_session_id' => $this->lockOpenSession($order->restaurant)->id,
+                'cash_session_id' => $this->lockOpenSession($order->restaurant_id)->id,
                 'received_by' => $user->id,
             ]);
             $order->update(['payment_status' => 'paid', 'payment_method' => $method->value, 'paid_at' => now()]);
@@ -139,7 +139,7 @@ class PaymentService
                 'method' => $order->payment_method,
                 'status' => 'success',
                 'cash_session_id' => $order->payment_method === PaymentMethod::Cash->value
-                    ? $this->lockOpenSession($order->restaurant)->id
+                    ? $this->lockOpenSession($order->restaurant_id)->id
                     : null,
                 'received_by' => $user->id,
             ]);
@@ -148,12 +148,13 @@ class PaymentService
         });
     }
 
-    private function lockOpenSession(Restaurant $restaurant): CashSession
+    private function lockOpenSession(int $restaurantId): CashSession
     {
         // Same lock as closing the till: a payment can never slip in after the count.
-        Restaurant::lockForUpdate()->findOrFail($restaurant->id);
+        // Nothing of the restaurant may be read before it, or MySQL would answer from an older snapshot.
+        Restaurant::lockForUpdate()->findOrFail($restaurantId);
 
-        return $restaurant->openCashSession()
+        return CashSession::where('restaurant_id', $restaurantId)->whereNull('closed_at')->lockForUpdate()->latest('id')->first()
             ?? throw ValidationException::withMessages(['order' => "Ouvrez la caisse avant d'encaisser."]);
     }
 
@@ -161,17 +162,24 @@ class PaymentService
     {
         $order = Order::lockForUpdate()->findOrFail($payment->order_id);
 
-        if ($order->isPaid()) {
-            Log::critical('Order paid twice, a refund may be due', ['order_id' => $order->id, 'payment_id' => $payment->id]);
+        if ($order->payment_status !== 'pending') {
+            $this->reportRefundDue($order, $payment, 'déjà réglée');
 
             return;
         }
 
+        // Marked as paid all the same: the manager then sees the button to refund it.
         if ($order->isCancelled()) {
-            Log::critical('Cancelled order paid, a refund is due', ['order_id' => $order->id, 'payment_id' => $payment->id]);
+            $this->reportRefundDue($order, $payment, 'annulée');
         }
 
         $order->update(['payment_status' => 'paid', 'paid_at' => now()]);
+    }
+
+    private function reportRefundDue(Order $order, Payment $payment, string $state): void
+    {
+        ActivityLog::record('payment.refund_due', "À rembourser : {$payment->amount} FCFA reçus en ligne pour la commande #{$order->id}, $state", $order->restaurant_id);
+        Log::critical('Online payment received for a closed order, a refund is due', ['order_id' => $order->id, 'payment_id' => $payment->id]);
     }
 
     private function start(array $attributes, string $description, string $returnUrl): array

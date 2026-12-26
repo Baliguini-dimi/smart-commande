@@ -30,7 +30,7 @@
             <a href="{{ route('dashboard') }}" class="block px-5 py-6"><img src="/brand/logo-light.svg" alt="Au Grin" width="130" height="70"></a>
             <nav class="flex-1" aria-label="Navigation">
                 @foreach($links as [$route, $label, $icon])
-                    <a href="{{ route($route) }}" @if($active($route)) aria-current="page" @endif class="flex items-center gap-3 border-l-4 px-4 py-2.5 font-medium {{ $active($route) ? 'border-banane bg-bissap' : 'border-transparent hover:bg-blanc/10' }}"><x-icon :name="$icon" class="h-5 w-5"/>{{ $label }}</a>
+                    <a href="{{ route($route) }}" @if($active($route)) aria-current="page" @endif class="flex items-center gap-3 border-l-4 px-4 py-2.5 font-semibold {{ $active($route) ? 'border-banane bg-bissap' : 'border-transparent hover:bg-blanc/10' }}"><x-icon :name="$icon" class="h-5 w-5"/>{{ $label }}</a>
                 @endforeach
             </nav>
             <div class="border-t border-blanc/20 p-4">
@@ -74,9 +74,9 @@
     <x-sheet id="plus" :title="$user->name">
         <p class="-mt-3 text-cendre">{{ $user->role->label() }}</p>
         <div class="mt-3 divide-y divide-trait">
-            @foreach($links as [$route, $label, $icon])<a href="{{ route($route) }}" class="flex items-center gap-3 py-3 text-lg font-medium"><x-icon :name="$icon"/>{{ $label }}</a>@endforeach
-            <a href="{{ route('profile.edit') }}" class="flex items-center gap-3 py-3 text-lg font-medium"><x-icon name="crayon"/>Mon profil</a>
-            <form method="POST" action="{{ route('logout') }}">@csrf<button class="flex w-full items-center gap-3 py-3 text-lg font-medium"><x-icon name="sortie"/>Se déconnecter</button></form>
+            @foreach($links as [$route, $label, $icon])<a href="{{ route($route) }}" class="flex items-center gap-3 py-3 text-lg font-semibold"><x-icon :name="$icon"/>{{ $label }}</a>@endforeach
+            <a href="{{ route('profile.edit') }}" class="flex items-center gap-3 py-3 text-lg font-semibold"><x-icon name="crayon"/>Mon profil</a>
+            <form method="POST" action="{{ route('logout') }}">@csrf<button class="flex w-full items-center gap-3 py-3 text-lg font-semibold"><x-icon name="sortie"/>Se déconnecter</button></form>
         </div>
     </x-sheet>
 </div>

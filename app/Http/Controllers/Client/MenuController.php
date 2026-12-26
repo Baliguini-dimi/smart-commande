@@ -21,11 +21,11 @@ class MenuController extends Controller
     ) {}
 
     /** Opened from the QR code of a table. */
-    public function show(string $slug, string $tableNumber)
+    public function show(string $slug, string $tableNumber, ?string $code = null)
     {
         $restaurant = $this->findRestaurant($slug);
 
-        return $this->menuPage($restaurant, $this->findTable($restaurant, $tableNumber));
+        return $this->menuPage($restaurant, $this->findTable($restaurant, $tableNumber, $code));
     }
 
     /** Opened from the public page, for takeaway and delivery. */
@@ -62,9 +62,9 @@ class MenuController extends Controller
                 'remote' => ! $table,
                 'storageName' => 'panier-'.$restaurant->id.'-'.($table?->id ?? 'web'),
                 'orderUrl' => $table
-                    ? route('client.order', [$restaurant->slug, $table->number])
+                    ? route('client.order', [$restaurant->slug, $table->number, $table->access_code])
                     : route('public.order', $restaurant->slug),
-                'callUrl' => $table ? route('client.call', [$restaurant->slug, $table->number]) : null,
+                'callUrl' => $table ? route('client.call', [$restaurant->slug, $table->number, $table->access_code]) : null,
                 'types' => array_values(array_filter([
                     $restaurant->accepts_takeaway ? 'takeaway' : null,
                     $restaurant->accepts_delivery ? 'delivery' : null,
@@ -82,10 +82,10 @@ class MenuController extends Controller
         ]);
     }
 
-    public function placeOrder(StoreOrderRequest $request, string $slug, string $tableNumber)
+    public function placeOrder(StoreOrderRequest $request, string $slug, string $tableNumber, ?string $code = null)
     {
         $restaurant = $this->findOpenRestaurant($slug);
-        $order = $this->orders->place($restaurant, $request->validated(), $this->findTable($restaurant, $tableNumber));
+        $order = $this->orders->place($restaurant, $request->validated(), $this->findTable($restaurant, $tableNumber, $code));
 
         return response()->json([
             'success' => true,
@@ -109,9 +109,9 @@ class MenuController extends Controller
         ]);
     }
 
-    public function callWaiter(string $slug, string $tableNumber)
+    public function callWaiter(string $slug, string $tableNumber, ?string $code = null)
     {
-        $table = $this->findTable($this->findOpenRestaurant($slug), $tableNumber);
+        $table = $this->findTable($this->findOpenRestaurant($slug), $tableNumber, $code);
         $table->update(['waiter_called_at' => now()]);
 
         return response()->json(['success' => true, 'message' => 'Votre appel a été transmis au restaurant.']);
@@ -140,8 +140,12 @@ class MenuController extends Controller
         return $restaurant;
     }
 
-    private function findTable(Restaurant $restaurant, string $number): RestaurantTable
+    private function findTable(Restaurant $restaurant, string $number, ?string $code): RestaurantTable
     {
-        return $restaurant->tables()->where('number', $number)->where('is_active', true)->firstOrFail();
+        $table = $restaurant->tables()->where('number', $number)->where('is_active', true)->firstOrFail();
+        // The number is easy to guess, the code is only on the table.
+        abort_if($table->access_code !== null && ! hash_equals($table->access_code, (string) $code), 404);
+
+        return $table;
     }
 }

@@ -18,6 +18,8 @@ class FileUploadService
 
     private const SMALL = 480;
 
+    private const THUMB = 200;
+
     // Decoding needs about 5 bytes per pixel: larger pictures could exhaust the memory.
     private const MAX_PIXELS = 24_000_000;
 
@@ -52,6 +54,7 @@ class FileUploadService
         $base = $folder.'/'.($name ?? Str::uuid());
         Storage::disk('public')->put("$base.webp", $this->webp($image, self::LARGE, 76));
         Storage::disk('public')->put("$base-480.webp", $this->webp($image, self::SMALL, 70));
+        Storage::disk('public')->put("$base-200.webp", $this->webp($image, self::THUMB, 68));
 
         return "$base.webp";
     }
@@ -59,13 +62,18 @@ class FileUploadService
     public function delete(?string $path): void
     {
         if ($path) {
-            Storage::disk('public')->delete([$path, self::smallPath($path)]);
+            Storage::disk('public')->delete(array_unique([$path, self::smallPath($path), self::thumbPath($path)]));
         }
     }
 
     public static function smallPath(string $path): string
     {
         return str_ends_with($path, '.webp') ? substr($path, 0, -5).'-480.webp' : $path;
+    }
+
+    public static function thumbPath(string $path): string
+    {
+        return str_ends_with($path, '.webp') ? substr($path, 0, -5).'-200.webp' : $path;
     }
 
     private function webp(GdImage $image, int $maxSide, int $quality): string

@@ -1,11 +1,11 @@
 /* Keeps the interface, the photos already seen and the last menus on the phone.
    Pages of the team, accounts, orders and payments are never stored. */
-const VERSION = 'v1';
+const VERSION = 'v2';
 const SHELL = `shell-${VERSION}`;
 const PAGES = `pages-${VERSION}`;
 const IMAGES = `images-${VERSION}`;
 const OFFLINE = '/offline.html';
-const PUBLIC_PAGES = [/^\/$/, /^\/r\/[^/]+(\/commander)?$/, /^\/menu\/[^/]+\/table\/[^/]+$/];
+const PUBLIC_PAGES = [/^\/$/, /^\/r\/[^/]+(\/commander)?$/, /^\/menu\/[^/]+\/table\/[^/]+(\/[^/]+)?$/];
 
 self.addEventListener('install', (event) => {
     event.waitUntil(caches.open(SHELL).then((cache) => cache.addAll([OFFLINE, '/brand/logo-light.svg'])).then(() => self.skipWaiting()));

@@ -56,7 +56,7 @@
                 <p class="erreur" x-show="error" x-text="error" role="alert"></p>
             </div>
         </section>
-        <a class="btn-trait mt-8 w-full" href="{{ $order->restaurantTable ? route('client.menu', [$order->restaurant->slug, $order->restaurantTable->number]) : route('public.restaurant', $order->restaurant->slug) }}">{{ $order->restaurantTable ? 'Commander autre chose' : 'Retour au restaurant' }}</a>
+        <a class="btn-trait mt-8 w-full" href="{{ $order->restaurantTable ? route('client.menu', [$order->restaurant->slug, $order->restaurantTable->number, $order->restaurantTable->access_code]) : route('public.restaurant', $order->restaurant->slug) }}">{{ $order->restaurantTable ? 'Commander autre chose' : 'Retour au restaurant' }}</a>
     </main>
 </div>
 @endsection

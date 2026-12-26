@@ -48,7 +48,7 @@
                                         <x-money :amount="$dish->price" class="mt-1 block font-semibold text-bissap"/>
                                     </span>
                                     <span class="relative shrink-0">
-                                        @if($dish->image)<span class="photo block h-24 w-24"><img src="{{ $dish->smallImageUrl() }}" alt="" loading="lazy" width="96" height="96"></span>@endif
+                                        @if($dish->image)<span class="photo block h-24 w-24"><img src="{{ $dish->thumbImageUrl() }}" alt="" loading="lazy" width="96" height="96"></span>@endif
                                         <span class="{{ $dish->image ? 'absolute -bottom-2 -right-2' : '' }} flex h-10 w-10 items-center justify-center rounded-full bg-banane font-bold text-charbon">
                                             <span x-show="!countOf({{ $dish->id }})"><x-icon name="plus" class="h-5 w-5"/></span><span x-cloak x-show="countOf({{ $dish->id }})" x-text="countOf({{ $dish->id }})"></span>
                                         </span>

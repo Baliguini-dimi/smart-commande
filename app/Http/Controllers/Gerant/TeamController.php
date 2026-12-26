@@ -54,6 +54,8 @@ class TeamController extends Controller
             'is_active' => 'sometimes|boolean',
         ]);
 
+        abort_if($request->boolean('is_active') && $member->platform_blocked_at, 403, 'Ce compte a été bloqué par la plateforme. Contactez le support.');
+
         $member->forceFill($data)->save();
         ActivityLog::record('team.updated', "{$member->name} : {$member->role->label()}, ".($member->is_active ? 'actif' : 'désactivé'));
 

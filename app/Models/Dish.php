@@ -25,6 +25,12 @@ class Dish extends Model
         return $this->image ? Storage::disk('public')->url($this->image) : null;
     }
 
+    /** For the lists, where the picture is as wide as a thumb. */
+    public function thumbImageUrl(): ?string
+    {
+        return $this->image ? Storage::disk('public')->url(FileUploadService::thumbPath($this->image)) : null;
+    }
+
     public function smallImageUrl(): ?string
     {
         return $this->image ? Storage::disk('public')->url(FileUploadService::smallPath($this->image)) : null;

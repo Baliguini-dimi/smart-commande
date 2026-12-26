@@ -31,7 +31,10 @@ class AppServiceProvider extends ServiceProvider
 
         RateLimiter::for('payment-notify', fn (Request $request) => Limit::perMinute(120)->by($request->ip()));
 
-        RateLimiter::for('two-factor', fn (Request $request) => Limit::perMinute(5)->by('two-factor|'.$request->user()?->id));
+        RateLimiter::for('two-factor', fn (Request $request) => [
+            Limit::perMinute(5)->by('two-factor|'.$request->user()?->id),
+            Limit::perDay(40)->by('two-factor-day|'.$request->user()?->id),
+        ]);
 
         RateLimiter::for('register', fn (Request $request) => Limit::perMinute(10)->by($request->ip()));
     }

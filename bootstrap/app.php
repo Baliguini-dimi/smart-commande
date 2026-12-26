@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\EnsureActiveAccount;
 use App\Http\Middleware\EnsureRestaurantExists;
 use App\Http\Middleware\EnsureStaff;
 use App\Http\Middleware\EnsureTwoFactor;
@@ -22,6 +23,9 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
 
         $middleware->append(SecurityHeaders::class);
+        // A new password closes the other devices, a blocked account closes everywhere.
+        $middleware->authenticateSessions();
+        $middleware->web(append: EnsureActiveAccount::class);
 
         // CinetPay calls these from its own servers or pages, without our CSRF token.
         // Neither trusts the request: the payment state is read back from CinetPay.

@@ -10,13 +10,15 @@ use BaconQrCode\Renderer\ImageRenderer;
 use BaconQrCode\Renderer\RendererStyle\RendererStyle;
 use BaconQrCode\Writer;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
 class QrCodeService
 {
-    /** Draws the code of a table and remembers where it is stored. */
+    /** Draws a new code for a table. The previous one, printed or photographed, stops working. */
     public function storeForTable(RestaurantTable $table, Restaurant $restaurant): void
     {
-        $url = route('client.menu', ['slug' => $restaurant->slug, 'tableNumber' => $table->number]);
+        $table->access_code = Str::lower(Str::random(10));
+        $url = route('client.menu', [$restaurant->slug, $table->number, $table->access_code]);
         $path = "qrcodes/{$restaurant->id}/table-{$table->id}.svg";
         Storage::disk('public')->put($path, $this->svg($url));
         $table->update(['qr_code_path' => $path]);

@@ -70,6 +70,12 @@ class TableController extends Controller
     public function update(Request $request, RestaurantTable $table)
     {
         $this->authorizeTable($table);
+        $limit = $table->restaurant->plan?->max_tables;
+
+        if (! $table->is_active && $limit !== null && $table->restaurant->tables()->where('is_active', true)->count() >= $limit) {
+            return back()->withErrors(['number' => "Votre forfait est limité à $limit table(s) ouverte(s)."]);
+        }
+
         $table->update(['is_active' => ! $table->is_active]);
 
         $status = $table->is_active ? 'activée' : 'désactivée';

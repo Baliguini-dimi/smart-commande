@@ -2,6 +2,26 @@
 
 Date : 26 décembre 2026. Version auditée : commit `1bde88e` (branche `main`).
 
+## 0. Suites données
+
+Cet audit décrit le projet d'avant la refonte. Les défauts bloquants et les failles listés plus bas ont été corrigés sur la branche `chore/foundation-and-fixes`, avec des tests.
+
+Une seconde revue de sécurité, statique, a eu lieu sur le code refait. Elle n'a trouvé aucune faille critique. Ses onze points, quatre moyens et sept faibles, sont corrigés. `tests/Feature/SecurityReviewTest.php` en couvre neuf. La course à la clôture de caisse et la limite quotidienne de codes de double authentification sont corrigées sans test dédié.
+
+Charge mesurée sur le PC de développement, avec MariaDB, 30 000 commandes et huit processus PHP :
+
+| Écran | Visiteurs en même temps | Médiane | Erreurs |
+|---|---|---|---|
+| Carte d'une table | 40 | 1,6 s | 0 |
+| Page du restaurant | 40 | 1,3 s | 0 |
+| Commandes de l'équipe | 20 | 0,8 s | 0 |
+| Tableau du jour | 10 | 0,5 s | 0 |
+| Statistiques sur 12 mois | 3 | 2,1 s | 0 |
+
+Ces visiteurs enchaînent les pages sans pause, ce qui dépasse un usage normal. Cinquante commandes envoyées au même instant ont toutes été acceptées, avec des numéros différents. Sur une connexion simulée à 400 kbit/s, avec compression, la carte est utilisable en 1,7 s.
+
+Reste à faire : essayer CinetPay avec de vraies clés, refaire la mesure sur le serveur choisi, vérifier les réglages de production.
+
 ## 1. Verdict
 
 L'idée est bonne et le socle est récupérable : Laravel 12, code court et lisible, contrôle de propriété présent sur les menus, les tables et les commandes. En l'état, l'application ne peut pas être mise en ligne : l'inscription renvoie une erreur, les paiements Mobile Money ne peuvent pas être confirmés par le serveur de paiement et les tests existants échouent en majorité.

@@ -120,11 +120,11 @@ Route::prefix('r/{slug}')->name('public.')->middleware('throttle:client-actions'
 
 // Customer side, opened from the QR code
 Route::prefix('menu')->name('client.')->group(function () {
-    Route::get('/{slug}/table/{tableNumber}', [Client\MenuController::class, 'show'])->name('menu');
+    Route::get('/{slug}/table/{tableNumber}/{code?}', [Client\MenuController::class, 'show'])->name('menu');
 
     Route::middleware('throttle:client-actions')->group(function () {
-        Route::post('/{slug}/table/{tableNumber}/order', [Client\MenuController::class, 'placeOrder'])->name('order');
-        Route::post('/{slug}/table/{tableNumber}/call', [Client\MenuController::class, 'callWaiter'])->name('call');
+        Route::post('/{slug}/table/{tableNumber}/order/{code?}', [Client\MenuController::class, 'placeOrder'])->name('order');
+        Route::post('/{slug}/table/{tableNumber}/call/{code?}', [Client\MenuController::class, 'callWaiter'])->name('call');
         Route::post('/payment/{order:public_id}/initiate', [Client\PaymentController::class, 'initiate'])->name('payment.initiate');
     });
 

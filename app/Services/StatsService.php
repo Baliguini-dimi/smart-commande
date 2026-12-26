@@ -164,6 +164,6 @@ class StatsService
     /** @return HasMany<Order, Restaurant>|Builder<Order> */
     private function paid(Restaurant $restaurant, CarbonImmutable $from, CarbonImmutable $to): HasMany|Builder
     {
-        return $restaurant->orders()->where('payment_status', 'paid')->whereBetween('paid_at', [$from, $to]);
+        return $restaurant->orders()->where('payment_status', 'paid')->where('status', '!=', OrderStatus::Cancelled->value)->whereBetween('paid_at', [$from, $to]);
     }
 }

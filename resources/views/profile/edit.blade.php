@@ -8,6 +8,7 @@
         <form method="POST" action="{{ route('profile.update') }}" class="mt-4 space-y-4">@csrf @method('PATCH')
             <x-field name="name" label="Nom" :value="$user->name" autocomplete="name" required/>
             <x-field name="email" label="Adresse e-mail" type="email" :value="$user->email" autocomplete="username" required/>
+            <x-field name="current_password" id="mail-mdp" label="Mot de passe actuel" type="password" autocomplete="current-password" hint="Seulement pour changer l'adresse e-mail"/>
             <button class="btn-principal">Enregistrer</button>
         </form>
     </section>
@@ -31,10 +32,12 @@
             <form method="POST" action="{{ route('two-factor.destroy') }}" class="mt-4 space-y-4">@csrf @method('DELETE')<div><label class="etiquette" for="2fa-mdp">Mot de passe actuel, pour la retirer</label><input id="2fa-mdp" name="current_password" type="password" autocomplete="current-password" class="champ" required>@if($error = $errors->twoFactor->first('current_password'))<p class="erreur">{{ $error }}</p>@endif</div><button class="btn-trait">Retirer</button></form>
         @endif
     </section>
+    @if(! $user->restaurant_id || $user->ownedRestaurant)
     <section class="border-t-2 border-charbon pt-6">
         <h2 class="text-2xl">Supprimer mon compte</h2>
         <p class="mt-2 text-cendre">Définitif. Un compte propriétaire lié à des ventes ne peut pas être supprimé ici.</p>
         <form method="POST" action="{{ route('profile.destroy') }}" class="mt-4 space-y-4" data-confirmer="Supprimer définitivement votre compte ?">@csrf @method('DELETE')<div><label class="etiquette" for="sup-mdp">Mot de passe</label><input id="sup-mdp" name="password" type="password" autocomplete="current-password" class="champ" required>@if($error = $errors->userDeletion->first('password'))<p class="erreur">{{ $error }}</p>@endif</div><button class="btn border-2 border-piment text-piment">Supprimer mon compte</button></form>
     </section>
+    @endif
 </div>
 @endsection

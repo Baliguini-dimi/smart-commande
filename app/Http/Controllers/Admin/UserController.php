@@ -47,7 +47,7 @@ class UserController extends Controller
     public function toggle(Request $request, User $user)
     {
         abort_if($user->is($request->user()), 403, 'Vous ne pouvez pas bloquer votre propre compte.');
-        $user->forceFill(['is_active' => ! $user->is_active])->save();
+        $user->forceFill(['is_active' => ! $user->is_active, 'platform_blocked_at' => $user->is_active ? now() : null])->save();
         ActivityLog::record('user.toggled', "{$user->email} ".($user->is_active ? 'réactivé' : 'bloqué').' par la plateforme', $user->restaurant_id);
 
         return back()->with('success', "Compte de {$user->name} ".($user->is_active ? 'réactivé.' : 'bloqué.'));

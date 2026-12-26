@@ -1,18 +1,38 @@
-# Smart Commande
+# Au Grin
 
-Application de commande pour restaurants et maquis. Le client scanne le QR code de sa table, consulte la carte, commande et paie en Mobile Money ou en espèces. Le gérant suit les commandes, ses tables, ses menus et ses ventes.
+Plateforme de commande pour les restaurants et maquis de Côte d'Ivoire. Le client scanne le code de sa table, lit la carte et commande sans créer de compte. L'équipe suit la commande de la cuisine à la caisse. Le propriétaire voit ses ventes.
+
+## Ce que fait l'application
+
+- Commande à table, à emporter ou en livraison, avec options de plat, remarques et zones de livraison
+- Suivi de la commande par le client, appel d'un serveur, réservation
+- Paiement à la caisse (espèces, Wave, Orange Money, MTN MoMo, Moov Money) ou en ligne par CinetPay
+- Écran de cuisine, caisse avec ouverture, clôture et écarts, journal des actions
+- Tableaux de bord et statistiques
+- Application installable : la carte déjà ouverte reste lisible sans réseau
 
 ## Rôles
 
-- **Client** : aucun compte, accès par le QR code de la table.
-- **Gérant** : gère un restaurant depuis `/dashboard`.
-- **Administrateur** : gère la plateforme et les abonnements depuis `/admin`.
+| Rôle | Ce qu'il peut faire |
+|---|---|
+| Client | Commander, suivre, réserver. Aucun compte |
+| Cuisine | Voir les plats à préparer, sans les montants. Marquer un plat épuisé |
+| Serveur | Prendre et servir les commandes. N'encaisse pas |
+| Caissier | Encaisser, annuler une commande non payée, tenir la caisse. Ne rembourse pas |
+| Gérant | Tout le restaurant, sauf l'abonnement |
+| Propriétaire | Tout le restaurant, abonnement compris |
+| Support | Consulter la plateforme, sans rien modifier |
+| Administrateur | Gérer les restaurants, les forfaits et les comptes |
+
+La double authentification est obligatoire pour le support et l'administrateur, facultative pour les restaurants.
 
 ## Prérequis
 
-- PHP 8.3 ou plus (8.4 conseillé), avec les extensions `pdo_sqlite` ou `pdo_mysql`, `fileinfo`, `gd`, `intl` et `mbstring`
+- PHP 8.3 ou plus (8.4 conseillé) avec `curl`, `exif`, `fileinfo`, `gd`, `intl`, `mbstring`, `openssl`, `sodium`, `zip`, et `pdo_sqlite` ou `pdo_mysql`
 - Composer 2 et Node.js 20.19 ou plus
 - SQLite pour le développement, MySQL ou MariaDB pour la production
+
+Sous Windows, le PHP installé par `winget` n'a pas de fichier `php.ini`. Copier `php.ini-development` en `php.ini` dans son dossier, puis activer les extensions ci-dessus.
 
 ## Installation
 
@@ -22,29 +42,17 @@ php artisan storage:link
 composer dev
 ```
 
-`composer setup` installe les dépendances, crée le fichier `.env` à partir de `.env.example`, génère la clé et prépare la base.
+`composer setup` installe les dépendances, crée le fichier `.env`, génère la clé et prépare la base.
 
-Pour charger des données de démonstration, en local seulement :
+Pour voir l'application avec un grand restaurant et un an de ventes, suivre [docs/DEMO.md](docs/DEMO.md).
 
-```bash
-php artisan db:seed
-```
-
-Comptes de démonstration : `gerant@example.test` et `admin@example.test`. Leur mot de passe est celui de `database/factories/UserFactory.php`. La carte est visible à l'adresse `/menu/maquis-demo/table/1`.
-
-Pour créer un vrai compte administrateur :
+Pour créer un vrai administrateur :
 
 ```bash
 php artisan app:create-admin
 ```
 
-## Paiement
-
-Les paiements mobiles passent par CinetPay. Renseigner `CINETPAY_API_KEY` et `CINETPAY_SITE_ID` dans `.env`. Sans ces clés, les commandes fonctionnent et le client est invité à régler à la caisse.
-
-L'état d'un paiement est toujours relu auprès de CinetPay, avec contrôle du montant et de la devise. Le contenu de la notification reçue n'est jamais cru sur parole.
-
-Un abonnement payé directement (espèces, transfert) peut être enregistré par l'administrateur depuis la liste des restaurants.
+S'il perd son téléphone et ses codes de secours : `php artisan app:reset-two-factor adresse@exemple.com`.
 
 ## Tests et qualité
 
@@ -55,15 +63,20 @@ composer audit
 npm audit
 ```
 
-## Organisation du code
+## Mise en ligne
 
-| Dossier | Contenu |
-|---|---|
-| `app/Http/Controllers` | Un dossier par rôle : `Client`, `Gerant`, `Admin` |
-| `app/Services` | Règles métier : commandes, paiements, abonnements, QR codes |
-| `app/Http/Middleware` | Accès par rôle et en-têtes de sécurité |
-| `tests/Feature` | Tests des parcours et des protections |
+1. Sauvegarder la base. Les migrations `2026_12_26_1*` protègent l'historique des ventes et ne s'annulent pas.
+2. Dans `.env` : `APP_ENV=production`, `APP_DEBUG=false`, `APP_URL` en HTTPS, `SESSION_SECURE_COOKIE=true`, la base, le serveur de courrier et les clés CinetPay.
+3. Lancer `composer install --no-dev --optimize-autoloader`, `npm ci`, `npm run build`, `php artisan migrate --force`, `php artisan storage:link` et `php artisan optimize`.
+4. Activer OPcache et la compression. Les règles pour Apache sont dans `public/.htaccess`. Avec nginx, il faut les recopier.
+5. Derrière un proxy ou Cloudflare, déclarer ses adresses avec `trustProxies` dans `bootstrap/app.php`. Sans cela, tous les visiteurs semblent venir de la même adresse et les limites de débit les bloquent ensemble.
+6. Imprimer les codes des tables depuis l'écran Tables.
 
-## Mise à jour d'une base existante
+HTTPS est obligatoire : sans lui, le navigateur refuse le mode hors ligne et l'installation.
 
-Les migrations du 26 décembre 2026 protègent l'historique des ventes et ne peuvent pas être annulées. Faire une sauvegarde de la base avant de lancer `php artisan migrate`.
+## Documentation
+
+- [docs/PASSATION.md](docs/PASSATION.md) : comprendre et modifier le code
+- [docs/DEMO.md](docs/DEMO.md) : données et comptes de démonstration
+- [DESIGN.md](DESIGN.md) : couleurs, polices, règles d'interface
+- [AUDIT.md](AUDIT.md) : audit de départ et suites données

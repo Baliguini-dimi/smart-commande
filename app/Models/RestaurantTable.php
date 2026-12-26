@@ -8,6 +8,8 @@ class RestaurantTable extends Model
 {
     protected $fillable = ['restaurant_id', 'number', 'zone', 'qr_code_path', 'is_active', 'waiter_called_at'];
 
+    protected $hidden = ['access_code'];
+
     protected $casts = ['is_active' => 'boolean', 'waiter_called_at' => 'datetime'];
 
     public function restaurant()

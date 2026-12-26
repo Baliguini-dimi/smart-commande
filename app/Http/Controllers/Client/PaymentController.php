@@ -18,6 +18,10 @@ class PaymentController extends Controller
             return response()->json(['success' => false, 'message' => 'Cette commande est déjà payée.'], 409);
         }
 
+        if ($order->isCancelled() || $order->payment_status !== 'pending') {
+            return response()->json(['success' => false, 'message' => 'Cette commande ne peut plus être payée. Adressez-vous au restaurant.'], 409);
+        }
+
         if ($order->payment_method === 'cash') {
             return response()->json([
                 'success' => true,

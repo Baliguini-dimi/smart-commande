@@ -7,6 +7,7 @@ use App\Models\CashSession;
 use App\Models\Dish;
 use App\Models\Order;
 use App\Models\Plan;
+use App\Models\RestaurantTable;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Concerns\CreatesRestaurant;
@@ -76,7 +77,8 @@ class AdminAndSecurityTest extends TestCase
     {
         $this->seed();
 
-        $this->get('/menu/la-cour-des-braises/table/1')->assertOk()->assertSee('Poulet braisé');
+        $code = RestaurantTable::where('restaurant_id', 1)->where('number', '1')->value('access_code');
+        $this->get("/menu/la-cour-des-braises/table/1/$code")->assertOk()->assertSee('Poulet braisé');
         $this->assertDatabaseCount('restaurants', 5);
         $this->assertSame(60, Dish::whereHas('category.menu', fn ($menu) => $menu->where('restaurant_id', 1))->count());
 

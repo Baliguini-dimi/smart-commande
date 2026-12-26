@@ -1,5 +1,4 @@
 @import '@fontsource/barlow/latin-400.css';
-@import '@fontsource/barlow/latin-500.css';
 @import '@fontsource/barlow/latin-600.css';
 @import '@fontsource/barlow/latin-700.css';
 @import '@fontsource-variable/ojuju/index.css';
@@ -27,9 +26,9 @@
     .btn-discret { @apply btn px-3 text-bissap hover:bg-brume; }
     .btn-petit { @apply min-h-[2.5rem] px-3 py-1 text-sm; }
 
-    .champ { @apply block w-full rounded border-2 border-trait bg-blanc px-3 py-2.5 text-charbon placeholder:text-cendre focus:border-bissap focus:ring-0; }
+    .champ { @apply block w-full rounded border-2 border-cendre bg-blanc px-3 py-2.5 text-charbon placeholder:text-cendre focus:border-bissap focus:ring-0; }
     .etiquette { @apply mb-1 block text-sm font-semibold; }
-    .erreur { @apply mt-1 text-sm font-medium text-piment; }
+    .erreur { @apply mt-1 text-sm font-semibold text-piment; }
 
     /* The curved stroke of the logo closes every main title. */
     .titre-section { @apply relative inline-block pb-5 text-4xl md:text-5xl; }

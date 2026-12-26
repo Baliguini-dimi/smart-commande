@@ -43,3 +43,9 @@ Dégradés, halos, ombres douces partout, fond crème, blocs tous centrés, troi
 
 ## Mobile d'abord
 Chaque écran se conçoit à 360 px. Boutons de 44 px au moins, action principale à portée du pouce, tableaux remplacés par des listes.
+
+## Application installée
+Icônes `public/brand/icon-192.png` et `icon-512.png`, tirées de `icon.svg`, sur fond bissap. Une version pour les clients, une pour l'équipe.
+
+## Contraste
+Tous les textes dépassent 4,5 pour 1. Le bord des champs est en cendre (6,2 pour 1) : le trait clair ne sert qu'aux séparations.
