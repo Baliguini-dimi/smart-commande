@@ -10,6 +10,8 @@ Alpine.data('cart', () => cart(read('donnees')));
 Alpine.data('track', () => track(read('donnees')));
 panel(Alpine);
 
+if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js'));
+
 window.Alpine = Alpine;
 Alpine.start();
 

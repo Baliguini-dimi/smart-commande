@@ -3,6 +3,9 @@
 namespace Tests\Feature;
 
 use App\Enums\Role;
+use App\Models\CashSession;
+use App\Models\Dish;
+use App\Models\Order;
 use App\Models\Plan;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -73,7 +76,17 @@ class AdminAndSecurityTest extends TestCase
     {
         $this->seed();
 
-        $this->assertDatabaseCount('orders', 40);
-        $this->get('/menu/maquis-demo/table/1')->assertOk()->assertSee('Poulet braisé');
+        $this->get('/menu/la-cour-des-braises/table/1')->assertOk()->assertSee('Poulet braisé');
+        $this->assertDatabaseCount('restaurants', 5);
+        $this->assertSame(60, Dish::whereHas('category.menu', fn ($menu) => $menu->where('restaurant_id', 1))->count());
+
+        // The books are right: totals match the lines, tills match the payments.
+        $this->assertGreaterThan(20, Order::count());
+        Order::with('orderItems')->each(fn (Order $order) => $this->assertSame(
+            (int) $order->total_amount, $order->orderItems->sum('subtotal') + (int) $order->delivery_fee
+        ));
+        CashSession::whereNotNull('closed_at')->each(fn (CashSession $session) => $this->assertSame(
+            $session->expected_amount, $session->currentAmount()
+        ));
     }
 }

@@ -37,7 +37,7 @@ class ScreensTest extends TestCase
         $this->actingAs($this->createMember($restaurant, Role::Kitchen));
 
         foreach (['/dashboard/cuisine', '/dashboard/orders'] as $page) {
-            $this->get($page)->assertOk()->assertSee('Garba')->assertDontSee('FCFA')->assertDontSeeText("3\u{202F}000");
+            $this->get($page)->assertOk()->assertSee('Garba')->assertDontSee('FCFA')->assertDontSeeText("3\u{00A0}000");
         }
 
         foreach (['/dashboard/cash', '/dashboard/analytics', '/dashboard/team', '/dashboard/journal', '/dashboard/orders/create'] as $page) {

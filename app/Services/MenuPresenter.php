@@ -34,7 +34,7 @@ class MenuPresenter
             'name' => $dish->name,
             'description' => $dish->description,
             'price' => (int) $dish->price,
-            'image' => $dish->imageUrl(),
+            'image' => $dish->smallImageUrl(),
             'groups' => $dish->optionGroups->map(fn ($group) => [
                 'id' => $group->id,
                 'name' => $group->name,

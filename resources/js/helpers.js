@@ -1,4 +1,5 @@
-export const money = (amount) => `${new Intl.NumberFormat('fr-FR').format(amount)}\u00a0F`;
+// A plain no-break space: the narrow one used by browsers in French is too thin to read in Barlow.
+export const money = (amount) => `${new Intl.NumberFormat('fr-FR').format(amount).replace(/\u202f/g, '\u00a0')}\u00a0F`;
 
 /** Always resolves, with a sentence the person can act on when something fails. */
 export async function postJson(url, body, method = 'POST') {

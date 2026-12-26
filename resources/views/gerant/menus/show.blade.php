@@ -10,7 +10,7 @@
             @forelse($category->dishes as $dish)
                 <li class="flex items-center gap-4 py-3">
                     <span class="photo flex h-16 w-16 shrink-0 items-center justify-center text-cendre">@if($dish->image)<img src="{{ $dish->smallImageUrl() }}" alt="" loading="lazy" width="64" height="64">@else<x-icon name="marmite"/>@endif</span>
-                    <div class="min-w-0 flex-1"><p class="font-semibold">{{ $dish->name }}</p><p class="text-sm"><x-money :amount="$dish->price"/>@if($dish->optionGroups->isNotEmpty()), {{ $dish->optionGroups->pluck('name')->join(', ') }}@endif</p>@unless($dish->is_available)<p class="text-sm font-semibold text-piment">En rupture</p>@endunless</div>
+                    <div class="min-w-0 flex-1"><p class="font-semibold">{{ $dish->name }}</p><p class="text-sm"><x-money :amount="$dish->price"/>@if($dish->optionGroups->isNotEmpty())<span class="ml-2 text-cendre">Choix : {{ $dish->optionGroups->pluck('name')->join(', ') }}</span>@endif</p>@unless($dish->is_available)<p class="text-sm font-semibold text-piment">En rupture</p>@endunless</div>
                     <div class="flex flex-wrap justify-end gap-1"><x-action :to="route('gerant.dishes.toggle', $dish)">{{ $dish->is_available ? 'Rupture' : 'Remettre' }}</x-action><button type="button" class="btn-trait btn-petit" data-ouvrir="plat-{{ $dish->id }}">Modifier</button></div>
                 </li>
             @empty<li class="py-4 text-cendre">Aucun plat dans cette catégorie.</li>@endforelse

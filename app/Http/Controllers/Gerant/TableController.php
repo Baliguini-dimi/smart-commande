@@ -60,7 +60,7 @@ class TableController extends Controller
         ]);
 
         // Génère le QR code
-        $this->generateQrCode($table, $restaurant);
+        $this->qrCodes->storeForTable($table, $restaurant);
 
         return redirect()->route('gerant.tables.index')
             ->with('success', 'Table '.$table->number.' créée avec son QR code.');
@@ -98,31 +98,9 @@ class TableController extends Controller
     {
         $this->authorizeTable($table);
         $restaurant = auth()->user()->restaurant;
-        $this->generateQrCode($table, $restaurant);
+        $this->qrCodes->storeForTable($table, $restaurant);
 
         return back()->with('success', 'QR code regénéré pour la table '.$table->number);
-    }
-
-    // ── Génération du QR code ─────────────────────────
-    private function generateQrCode(RestaurantTable $table, $restaurant)
-    {
-        // URL que le client verra en scannant
-        $menuUrl = route('client.menu', [
-            'slug' => $restaurant->slug,
-            'tableNumber' => $table->number,
-        ]);
-
-        // Crée le dossier si nécessaire
-        $folder = 'qrcodes/'.$restaurant->id;
-        Storage::disk('public')->makeDirectory($folder);
-
-        $fileName = $folder.'/table-'.$table->id.'.svg';
-
-        // Génère le QR code SVG
-        Storage::disk('public')->put($fileName, $this->qrCodes->svg($menuUrl));
-
-        // Met à jour le chemin dans la base de données
-        $table->update(['qr_code_path' => $fileName]);
     }
 
     // ── Sécurité : la table appartient au gérant ──────

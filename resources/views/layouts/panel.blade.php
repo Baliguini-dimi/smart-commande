@@ -22,6 +22,7 @@
     $restaurant = $user->restaurant;
 @endphp
 
+@section('manifest', 'manifest-equipe.webmanifest')
 @section('body')
 <div class="lg:grid lg:min-h-screen lg:grid-cols-[15rem_1fr]">
     <aside class="sans-impression hidden bg-charbon text-blanc lg:block">

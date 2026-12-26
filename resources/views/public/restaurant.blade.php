@@ -110,7 +110,7 @@
                 @foreach($group['dishes'] as $dish)
                     <figure class="photo group relative aspect-square" data-groupe="{{ $loop->parent->index }}">
                         <img src="{{ $dish->smallImageUrl() }}" alt="{{ $dish->name }}" loading="lazy" width="480" height="480">
-                        <figcaption class="absolute inset-x-0 bottom-0 bg-charbon/80 px-3 py-2 text-sm font-semibold text-blanc md:translate-y-full md:transition-transform md:duration-300 md:group-hover:translate-y-0">{{ $dish->name }}</figcaption>
+                        <figcaption class="absolute inset-x-0 bottom-0 bg-charbon/80 px-3 py-2 text-sm font-semibold text-blanc md:translate-y-full md:transition-transform md:duration-300 md:group-hover:translate-y-0">{{ $dish->name }}@if($dish->image_credit)<span class="block font-normal">Photo {{ $dish->image_credit }}</span>@endif</figcaption>
                     </figure>
                 @endforeach
             @endforeach

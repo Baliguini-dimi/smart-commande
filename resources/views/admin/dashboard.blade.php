@@ -4,7 +4,7 @@
 <section class="grid gap-6 bg-bissap p-5 text-blanc sm:grid-cols-[1.6fr_1fr_1fr] md:p-7">
     <div><p>Abonnements encaissés ce mois-ci</p><p class="font-titre text-5xl font-bold"><x-money :amount="$monthRevenue"/></p></div>
     <div><p>Restaurants ouverts</p><p class="font-titre text-4xl font-bold">{{ $activeRestaurants }} <span class="text-xl">sur {{ $totalRestaurants }}</span></p></div>
-    <div><p>Commandes du mois</p><p class="font-titre text-4xl font-bold">{{ number_format($monthOrders, 0, ',', "\u{202F}") }}</p></div>
+    <div><p>Commandes du mois</p><p class="font-titre text-4xl font-bold">{{ number_format($monthOrders, 0, ',', "\u{00A0}") }}</p></div>
 </section>
 <div class="mt-10 grid gap-12 xl:grid-cols-2">
     <section><h2 class="text-2xl">Abonnements sur 12 mois</h2><x-chart.columns :points="$revenue" label="Abonnements encaissés par mois" money/></section>

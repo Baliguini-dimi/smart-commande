@@ -3,7 +3,7 @@
     $max = max(1, $points->max('value'));
     $peak = $points->search(fn ($point) => $point['value'] === $points->max('value'));
     $step = max(1, (int) ceil($points->count() / 8));
-    $format = fn ($value) => number_format($value, 0, ',', "\u{202F}").($money ? ' F' : '');
+    $format = fn ($value) => number_format($value, 0, ',', "\u{00A0}").($money ? ' F' : '');
 @endphp
 <figure {{ $attributes }}>
     <div class="relative flex h-52 items-end gap-0.5 border-b-2 border-charbon pt-8" role="img" aria-label="{{ $label }}. Maximum : {{ $format($max) }}, {{ $points[$peak]['title'] ?? $points[$peak]['label'] }}.">

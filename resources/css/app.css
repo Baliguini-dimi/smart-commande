@@ -49,6 +49,7 @@
     .rangee { @apply flex snap-x snap-mandatory gap-4 overflow-x-auto pb-4; scrollbar-width: thin; }
     .rangee > * { @apply shrink-0 snap-start; }
 
+    select.champ { @apply pr-10; }
     .etat { @apply inline-flex items-center rounded px-2 py-0.5 text-sm font-semibold; }
     .etat-pending { @apply bg-banane text-charbon; }
     .etat-preparing { @apply bg-charbon text-banane; }

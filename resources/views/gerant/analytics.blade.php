@@ -8,7 +8,7 @@
 @php $now = $report['current']; $before = $report['previous']; $than = 'par rapport aux '.$report['days'].' jours d\'avant'; @endphp
 <dl class="grid grid-cols-2 border-l border-t border-trait lg:grid-cols-[1.5fr_1fr_1fr_1fr]">
     <div class="col-span-2 border-b border-r border-trait p-4 lg:col-span-1"><dt>Ventes encaissées</dt><dd><span class="font-titre text-4xl font-bold text-bissap"><x-money :amount="$now['sales']"/></span><x-change :current="$now['sales']" :previous="$before['sales']" :than="$than"/></dd></div>
-    <div class="border-b border-r border-trait p-4"><dt>Commandes payées</dt><dd><span class="font-titre text-3xl font-bold">{{ number_format($now['orders'], 0, ',', "\u{202F}") }}</span><x-change :current="$now['orders']" :previous="$before['orders']" than=""/></dd></div>
+    <div class="border-b border-r border-trait p-4"><dt>Commandes payées</dt><dd><span class="font-titre text-3xl font-bold">{{ number_format($now['orders'], 0, ',', "\u{00A0}") }}</span><x-change :current="$now['orders']" :previous="$before['orders']" than=""/></dd></div>
     <div class="border-b border-r border-trait p-4"><dt>Panier moyen</dt><dd><span class="font-titre text-3xl font-bold"><x-money :amount="$now['basket']"/></span><x-change :current="$now['basket']" :previous="$before['basket']" than=""/></dd></div>
     <div class="col-span-2 border-b border-r border-trait p-4 lg:col-span-1"><dt>Temps de préparation</dt><dd><span class="font-titre text-3xl font-bold">{{ $report['preparation'] === null ? 'Non mesuré' : $report['preparation'].' min' }}</span><p class="mt-1 text-sm text-cendre">{{ $report['cancelled'] }} {{ $report['cancelled'] > 1 ? 'commandes annulées' : 'commande annulée' }}</p></dd></div>
 </dl>

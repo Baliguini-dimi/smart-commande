@@ -6,6 +6,8 @@ const token = (name) => `rgb(var(--${name}) / <alpha-value>)`;
 /** @type {import('tailwindcss').Config} */
 export default {
     content: ['./resources/views/**/*.blade.php', './resources/js/**/*.js', './app/**/*.php'],
+    // Written as etat-{{ $order->status }} in the views, so the scan cannot see them.
+    safelist: ['etat-pending', 'etat-preparing', 'etat-ready', 'etat-served', 'etat-cancelled'],
     theme: {
         colors: {
             transparent: 'transparent',
