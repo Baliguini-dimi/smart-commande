@@ -130,8 +130,8 @@ class PaymentTest extends TestCase
         $order = $this->createOrder($restaurant);
 
         $this->actingAs($restaurant->user);
-        $this->patch("/dashboard/orders/{$order->id}/cash")->assertRedirect();
-        $this->patch("/dashboard/orders/{$order->id}/cash");
+        $this->patch("/dashboard/orders/{$order->id}/pay", ['method' => 'cash'])->assertRedirect();
+        $this->patch("/dashboard/orders/{$order->id}/pay", ['method' => 'cash']);
 
         $this->assertTrue($order->refresh()->isPaid());
         $this->assertSame(1, $order->payments()->count());
@@ -143,7 +143,7 @@ class PaymentTest extends TestCase
         $order = $this->createOrder($this->createRestaurant());
 
         $this->actingAs($this->createRestaurant()->user)
-            ->patch("/dashboard/orders/{$order->id}/cash")
+            ->patch("/dashboard/orders/{$order->id}/pay", ['method' => 'cash'])
             ->assertForbidden();
 
         $this->assertFalse(Order::find($order->id)->isPaid());

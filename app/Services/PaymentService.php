@@ -2,13 +2,19 @@
 
 namespace App\Services;
 
+use App\Enums\PaymentMethod;
+use App\Enums\Permission;
+use App\Models\ActivityLog;
+use App\Models\CashSession;
 use App\Models\Order;
 use App\Models\Payment;
 use App\Models\Plan;
 use App\Models\Restaurant;
+use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 class PaymentService
 {
@@ -21,7 +27,7 @@ class PaymentService
     {
         return $this->start(
             ['order_id' => $order->id, 'method' => $order->payment_method, 'amount' => $order->total_amount],
-            'Commande '.$order->id.' Table '.$order->table_number,
+            'Commande '.$order->id.' '.$order->destination(),
             route('client.payment.return', $order),
         );
     }
@@ -89,22 +95,66 @@ class PaymentService
         });
     }
 
-    public function recordCash(Order $order): void
+    /** Payment received by a member of the team: cash, or a transfer to the restaurant's own mobile account. */
+    public function recordAtCounter(Order $order, PaymentMethod $method, User $user): void
     {
-        DB::transaction(function () use ($order) {
+        DB::transaction(function () use ($order, $method, $user) {
             $order = Order::lockForUpdate()->findOrFail($order->id);
 
             if ($order->isPaid()) {
                 return;
             }
 
+            if ($order->isCancelled()) {
+                throw ValidationException::withMessages(['order' => 'Cette commande est annulée.']);
+            }
+
             $order->payments()->create([
                 'amount' => $order->total_amount,
-                'method' => 'cash',
+                'method' => $method->value,
                 'status' => 'success',
+                'cash_session_id' => $this->lockOpenSession($order->restaurant)->id,
+                'received_by' => $user->id,
             ]);
-            $order->update(['payment_status' => 'paid', 'payment_method' => 'cash', 'paid_at' => now()]);
+            $order->update(['payment_status' => 'paid', 'payment_method' => $method->value, 'paid_at' => now()]);
         });
+    }
+
+    /** Stored as a negative payment, so the till and the history stay exact. */
+    public function refund(Order $order, User $user): void
+    {
+        DB::transaction(function () use ($order, $user) {
+            $order = Order::lockForUpdate()->findOrFail($order->id);
+
+            if (! $order->isPaid()) {
+                return;
+            }
+
+            if (! $user->hasPermission(Permission::RefundOrders)) {
+                throw ValidationException::withMessages(['order' => 'Seul un gérant peut annuler une commande déjà payée.']);
+            }
+
+            $order->payments()->create([
+                'amount' => -$order->total_amount,
+                'method' => $order->payment_method,
+                'status' => 'success',
+                'cash_session_id' => $order->payment_method === PaymentMethod::Cash->value
+                    ? $this->lockOpenSession($order->restaurant)->id
+                    : null,
+                'received_by' => $user->id,
+            ]);
+            $order->update(['payment_status' => 'refunded']);
+            ActivityLog::record('order.refunded', "Commande #{$order->id} remboursée : {$order->total_amount} FCFA", $order->restaurant_id);
+        });
+    }
+
+    private function lockOpenSession(Restaurant $restaurant): CashSession
+    {
+        // Same lock as closing the till: a payment can never slip in after the count.
+        Restaurant::lockForUpdate()->findOrFail($restaurant->id);
+
+        return $restaurant->openCashSession()
+            ?? throw ValidationException::withMessages(['order' => "Ouvrez la caisse avant d'encaisser."]);
     }
 
     private function settleOrder(Payment $payment): void
@@ -117,6 +167,10 @@ class PaymentService
             return;
         }
 
+        if ($order->isCancelled()) {
+            Log::critical('Cancelled order paid, a refund is due', ['order_id' => $order->id, 'payment_id' => $payment->id]);
+        }
+
         $order->update(['payment_status' => 'paid', 'paid_at' => now()]);
     }
 
@@ -125,7 +179,7 @@ class PaymentService
         // Stored before calling CinetPay, so a fast notification always finds its payment.
         $payment = Payment::create($attributes + [
             'status' => 'pending',
-            'transaction_id' => 'SC'.Str::upper(Str::random(18)),
+            'transaction_id' => 'AG'.Str::upper(Str::random(18)),
         ]);
 
         $result = $this->cinetPay->initiatePayment(

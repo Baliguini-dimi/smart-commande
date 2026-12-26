@@ -2,7 +2,9 @@
 
 namespace App\Http\Requests\Client;
 
+use App\Enums\PaymentMethod;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class StoreOrderRequest extends FormRequest
 {
@@ -18,7 +20,9 @@ class StoreOrderRequest extends FormRequest
             'items.*.dish_id' => 'required|integer',
             'items.*.quantity' => 'required|integer|min:1|max:20',
             'items.*.note' => 'nullable|string|max:200',
-            'payment_method' => 'required|in:wave,orange_money,cash',
+            'items.*.options' => 'nullable|array|max:20',
+            'items.*.options.*' => 'integer',
+            'payment_method' => ['required', Rule::enum(PaymentMethod::class)],
             'client_note' => 'nullable|string|max:300',
         ];
     }

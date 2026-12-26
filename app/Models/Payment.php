@@ -8,7 +8,7 @@ class Payment extends Model
 {
     protected $fillable = [
         'order_id', 'subscription_id', 'amount', 'method',
-        'status', 'transaction_id', 'cinetpay_ref',
+        'status', 'transaction_id', 'cinetpay_ref', 'cash_session_id', 'received_by',
     ];
 
     protected $casts = ['amount' => 'integer'];

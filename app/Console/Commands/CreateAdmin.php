@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Enums\Role;
 use App\Models\User;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Validator;
@@ -37,7 +38,7 @@ class CreateAdmin extends Command
 
         // The role is not mass assignable: it can only be granted here.
         $user = new User($data);
-        $user->role = 'super_admin';
+        $user->role = Role::SuperAdmin;
         $user->save();
 
         $this->info('Administrator created.');

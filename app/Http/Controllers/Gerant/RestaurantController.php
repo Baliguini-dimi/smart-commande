@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Gerant;
 
+use App\Enums\Role;
 use App\Http\Controllers\Controller;
 use App\Models\Restaurant;
 use App\Services\FileUploadService;
@@ -30,7 +31,9 @@ class RestaurantController extends Controller
             'name.required' => 'Le nom du restaurant est obligatoire.',
         ]);
 
-        $restaurant = auth()->user()->restaurant;
+        $restaurant = $request->user()->restaurant;
+        // Only an owner without a restaurant may create one.
+        abort_if(! $restaurant && $request->user()->role !== Role::Owner, 403);
         $logoPath = $restaurant?->logo;
 
         if ($request->hasFile('logo')) {

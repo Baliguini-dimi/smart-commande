@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Client;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Client\StoreOrderRequest;
+use App\Http\Requests\Client\StoreRemoteOrderRequest;
 use App\Models\Order;
 use App\Models\Restaurant;
 use App\Models\RestaurantTable;
@@ -11,13 +12,6 @@ use App\Services\OrderService;
 
 class MenuController extends Controller
 {
-    private const STATUS_LABELS = [
-        'pending' => 'En attente',
-        'preparing' => 'En préparation',
-        'ready' => 'Prêt à servir',
-        'served' => 'Servi',
-    ];
-
     public function __construct(private OrderService $orders) {}
 
     public function show(string $slug, string $tableNumber)
@@ -32,7 +26,7 @@ class MenuController extends Controller
 
         $menu = $restaurant->menus()
             ->where('is_active', true)
-            ->with(['categories.dishes' => fn ($dishes) => $dishes->where('is_available', true)])
+            ->with(['categories.dishes' => fn ($dishes) => $dishes->where('is_available', true)->with('optionGroups.options')])
             ->first();
 
         if (! $menu) {
@@ -45,7 +39,19 @@ class MenuController extends Controller
     public function placeOrder(StoreOrderRequest $request, string $slug, string $tableNumber)
     {
         $restaurant = $this->findOpenRestaurant($slug);
-        $order = $this->orders->place($restaurant, $this->findTable($restaurant, $tableNumber), $request->validated());
+        $order = $this->orders->place($restaurant, $request->validated(), $this->findTable($restaurant, $tableNumber));
+
+        return response()->json([
+            'success' => true,
+            'order_id' => $order->public_id,
+            'total' => $order->total_amount,
+            'message' => 'Commande envoyée avec succès !',
+        ]);
+    }
+
+    public function placeRemoteOrder(StoreRemoteOrderRequest $request, string $slug)
+    {
+        $order = $this->orders->place($this->findOpenRestaurant($slug), $request->validated());
 
         return response()->json([
             'success' => true,
@@ -67,7 +73,7 @@ class MenuController extends Controller
     {
         return response()->json([
             'status' => $order->status,
-            'label' => self::STATUS_LABELS[$order->status] ?? 'Inconnu',
+            'label' => $order->statusLabel(),
             'total' => $order->total_amount,
             'payment' => $order->payment_status,
         ]);

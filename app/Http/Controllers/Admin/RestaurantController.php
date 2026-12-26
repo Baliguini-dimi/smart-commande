@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\ActivityLog;
 use App\Models\Plan;
 use App\Models\Restaurant;
 use App\Services\SubscriptionService;
@@ -25,6 +26,7 @@ class RestaurantController extends Controller
         $restaurant->update(['is_active' => ! $restaurant->is_active]);
         $status = $restaurant->is_active ? 'activé' : 'suspendu';
 
+        ActivityLog::record('restaurant.toggled', "Restaurant $status par la plateforme", $restaurant->id);
         Log::info('Restaurant availability changed', [
             'admin_id' => auth()->id(),
             'restaurant_id' => $restaurant->id,
@@ -51,6 +53,7 @@ class RestaurantController extends Controller
             $subscriptions->activate($subscription, $months);
         });
 
+        ActivityLog::record('subscription.recorded', "Abonnement de {$data['months']} mois enregistré, référence {$data['payment_ref']}", $restaurant->id);
         Log::info('Subscription recorded by an administrator', [
             'admin_id' => auth()->id(),
             'restaurant_id' => $restaurant->id,

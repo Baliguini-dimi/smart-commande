@@ -2,6 +2,8 @@
 
 namespace Database\Seeders;
 
+use App\Enums\PaymentMethod;
+use App\Enums\Role;
 use App\Models\Plan;
 use App\Models\Restaurant;
 use App\Models\User;
@@ -26,7 +28,7 @@ class DatabaseSeeder extends Seeder
         Plan::create(['name' => 'Pro', 'price_monthly' => 15000, 'max_tables' => 30, 'max_menus' => 3]);
 
         $admin = User::factory()->make(['name' => 'Admin Demo', 'email' => 'admin@example.test']);
-        $admin->role = 'super_admin';
+        $admin->role = Role::SuperAdmin;
         $admin->save();
 
         $restaurant = Restaurant::create([
@@ -43,6 +45,7 @@ class DatabaseSeeder extends Seeder
             'zone' => $number < 4 ? 'Salle' : 'Terrasse',
         ]));
 
+        $restaurant->cashSessions()->create(['opening_float' => 20000, 'opened_at' => now()]);
         $menu = $restaurant->menus()->create(['name' => 'Carte']);
         $dishes = collect([
             'Grillades' => ['Poulet braisé' => 4500, 'Carpe braisée' => 5000],
@@ -57,13 +60,13 @@ class DatabaseSeeder extends Seeder
         });
 
         foreach (range(1, 40) as $index) {
-            $order = $orders->place($restaurant, $tables->random(), [
+            $order = $orders->place($restaurant, [
                 'items' => $dishes->random(2)->map(fn ($dish) => ['dish_id' => $dish->id, 'quantity' => random_int(1, 3)])->values()->all(),
                 'payment_method' => 'cash',
-            ]);
+            ], $tables->random());
 
             if ($index > 5) {
-                $payments->recordCash($order);
+                $payments->recordAtCounter($order, PaymentMethod::Cash, $restaurant->user);
                 $order->refresh()->forceFill(['status' => 'served', 'created_at' => now()->subHours(random_int(1, 160))])->save();
             }
         }

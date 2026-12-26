@@ -14,7 +14,7 @@ require __DIR__.'/auth.php';
 Route::middleware('auth')->group(function () {
     // Single entry point after login or registration, according to the role.
     Route::get('/home', fn (Request $request) => redirect()->route(
-        $request->user()->isSuperAdmin() ? 'admin.dashboard' : 'gerant.dashboard'
+        $request->user()->role->isPlatform() ? 'admin.dashboard' : 'gerant.dashboard'
     ))->name('dashboard');
 
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
@@ -22,43 +22,84 @@ Route::middleware('auth')->group(function () {
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 });
 
-// Restaurant manager
-Route::middleware(['auth', 'gerant'])->prefix('dashboard')->name('gerant.')->group(function () {
-    Route::get('/restaurant/edit', [Gerant\RestaurantController::class, 'edit'])->name('restaurant.edit');
-    Route::put('/restaurant', [Gerant\RestaurantController::class, 'update'])->name('restaurant.update');
+// Restaurant team. Every route names the permission it needs, see App\Enums\Role.
+Route::middleware(['auth', 'staff'])->prefix('dashboard')->name('gerant.')->group(function () {
+    Route::middleware('can:restaurant.manage')->group(function () {
+        Route::get('/restaurant/edit', [Gerant\RestaurantController::class, 'edit'])->name('restaurant.edit');
+        Route::put('/restaurant', [Gerant\RestaurantController::class, 'update'])->name('restaurant.update');
+    });
 
     Route::middleware('restaurant')->group(function () {
         Route::get('/', [Gerant\DashboardController::class, 'index'])->name('dashboard');
-        Route::get('/analytics', [Gerant\DashboardController::class, 'analytics'])->name('analytics');
+        Route::get('/analytics', [Gerant\DashboardController::class, 'analytics'])->middleware('can:stats.view')->name('analytics');
 
-        Route::resource('menus', Gerant\MenuController::class)->except('edit');
-        Route::post('/menus/{menu}/categories', [Gerant\MenuController::class, 'storeCategory'])->name('menus.categories.store');
-        Route::delete('/categories/{category}', [Gerant\MenuController::class, 'destroyCategory'])->name('categories.destroy');
-        Route::post('/categories/{category}/dishes', [Gerant\MenuController::class, 'storeDish'])->name('categories.dishes.store');
-        Route::patch('/dishes/{dish}/toggle', [Gerant\MenuController::class, 'toggleDish'])->name('dishes.toggle');
-        Route::delete('/dishes/{dish}', [Gerant\MenuController::class, 'destroyDish'])->name('dishes.destroy');
+        Route::middleware('can:menu.manage')->group(function () {
+            Route::resource('menus', Gerant\MenuController::class)->except('edit');
+            Route::post('/menus/{menu}/categories', [Gerant\MenuController::class, 'storeCategory'])->name('menus.categories.store');
+            Route::delete('/categories/{category}', [Gerant\MenuController::class, 'destroyCategory'])->name('categories.destroy');
+            Route::post('/categories/{category}/dishes', [Gerant\MenuController::class, 'storeDish'])->name('categories.dishes.store');
+            Route::put('/dishes/{dish}', [Gerant\MenuController::class, 'updateDish'])->name('dishes.update');
+            Route::delete('/dishes/{dish}', [Gerant\MenuController::class, 'destroyDish'])->name('dishes.destroy');
+            Route::post('/dishes/{dish}/option-groups', [Gerant\OptionController::class, 'store'])->name('dishes.options.store');
+            Route::delete('/option-groups/{group}', [Gerant\OptionController::class, 'destroy'])->name('options.destroy');
+        });
+        Route::patch('/dishes/{dish}/toggle', [Gerant\MenuController::class, 'toggleDish'])->middleware('can:dish.toggle')->name('dishes.toggle');
 
-        Route::resource('tables', Gerant\TableController::class)->except(['show', 'edit']);
-        Route::post('/tables/{table}/regenerate', [Gerant\TableController::class, 'regenerateQr'])->name('tables.regenerate');
-        Route::patch('/tables/{table}/answer-call', [Gerant\OrderController::class, 'answerCall'])->name('tables.answerCall');
+        Route::middleware('can:tables.manage')->group(function () {
+            Route::resource('tables', Gerant\TableController::class)->except(['show', 'edit']);
+            Route::post('/tables/{table}/regenerate', [Gerant\TableController::class, 'regenerateQr'])->name('tables.regenerate');
+        });
+        Route::patch('/tables/{table}/answer-call', [Gerant\OrderController::class, 'answerCall'])->middleware('can:calls.answer')->name('tables.answerCall');
 
-        Route::get('/orders', [Gerant\OrderController::class, 'index'])->name('orders.index');
-        Route::patch('/orders/{order}/status', [Gerant\OrderController::class, 'updateStatus'])->name('orders.updateStatus');
-        Route::patch('/orders/{order}/cash', [Gerant\OrderController::class, 'payCash'])->name('orders.payCash');
+        Route::get('/orders', [Gerant\OrderController::class, 'index'])->middleware('can:orders.view')->name('orders.index');
+        Route::post('/orders', [Gerant\OrderController::class, 'store'])->middleware('can:orders.take')->name('orders.store');
+        Route::patch('/orders/{order}/status', [Gerant\OrderController::class, 'updateStatus'])->middleware('can:orders.advance')->name('orders.updateStatus');
+        Route::patch('/orders/{order}/pay', [Gerant\OrderController::class, 'pay'])->middleware('can:orders.cash')->name('orders.pay');
+        Route::patch('/orders/{order}/cancel', [Gerant\OrderController::class, 'cancel'])->middleware('can:orders.cancel')->name('orders.cancel');
+        Route::patch('/orders/{order}/refund', [Gerant\OrderController::class, 'refund'])->middleware('can:orders.refund')->name('orders.refund');
 
-        Route::get('/subscription', [Gerant\SubscriptionController::class, 'index'])->name('subscription');
-        Route::post('/subscription/{plan}', [Gerant\SubscriptionController::class, 'store'])
-            ->middleware('throttle:6,1')
-            ->name('subscription.store');
+        Route::middleware('can:cash.session')->group(function () {
+            Route::post('/cash/open', [Gerant\CashController::class, 'open'])->name('cash.open');
+            Route::post('/cash/close', [Gerant\CashController::class, 'close'])->name('cash.close');
+        });
+
+        Route::middleware('can:team.manage')->group(function () {
+            Route::post('/team', [Gerant\TeamController::class, 'store'])->name('team.store');
+            Route::patch('/team/{member}', [Gerant\TeamController::class, 'update'])->name('team.update');
+        });
+
+        Route::patch('/reservations/{reservation}', [Gerant\ReservationController::class, 'update'])
+            ->middleware('can:reservations.manage')->name('reservations.update');
+
+        Route::middleware('can:restaurant.manage')->group(function () {
+            Route::post('/delivery-zones', [Gerant\DeliveryZoneController::class, 'store'])->name('zones.store');
+            Route::delete('/delivery-zones/{zone}', [Gerant\DeliveryZoneController::class, 'destroy'])->name('zones.destroy');
+        });
+
+        Route::middleware('can:subscription.manage')->group(function () {
+            Route::get('/subscription', [Gerant\SubscriptionController::class, 'index'])->name('subscription');
+            Route::post('/subscription/{plan}', [Gerant\SubscriptionController::class, 'store'])
+                ->middleware('throttle:6,1')
+                ->name('subscription.store');
+        });
     });
 });
 
-// Platform administration
-Route::middleware(['auth', 'super_admin'])->prefix('admin')->name('admin.')->group(function () {
+// Platform administration. Support can read, only a super administrator can change.
+Route::middleware(['auth', 'can:platform.view'])->prefix('admin')->name('admin.')->group(function () {
     Route::get('/', [Admin\DashboardController::class, 'index'])->name('dashboard');
     Route::get('/restaurants', [Admin\RestaurantController::class, 'index'])->name('restaurants.index');
-    Route::patch('/restaurants/{restaurant}/toggle', [Admin\RestaurantController::class, 'toggle'])->name('restaurants.toggle');
-    Route::post('/restaurants/{restaurant}/subscription', [Admin\RestaurantController::class, 'subscribe'])->name('restaurants.subscribe');
+
+    Route::middleware('can:platform.manage')->group(function () {
+        Route::patch('/restaurants/{restaurant}/toggle', [Admin\RestaurantController::class, 'toggle'])->name('restaurants.toggle');
+        Route::post('/restaurants/{restaurant}/subscription', [Admin\RestaurantController::class, 'subscribe'])->name('restaurants.subscribe');
+    });
+});
+
+// Public page of a restaurant
+Route::prefix('r/{slug}')->name('public.')->middleware('throttle:client-actions')->group(function () {
+    Route::post('/order', [Client\MenuController::class, 'placeRemoteOrder'])->name('order');
+    Route::post('/reservation', [Client\ReservationController::class, 'store'])->name('reservation');
 });
 
 // Customer side, opened from the QR code

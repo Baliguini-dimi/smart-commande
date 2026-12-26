@@ -162,9 +162,9 @@
             @endforeach
 
             @unless($order->isPaid())
-            <form method="POST" action="{{ route('gerant.orders.payCash', $order) }}"
+            <form method="POST" action="{{ route('gerant.orders.pay', $order) }}"
                   onsubmit="return confirm('Confirmer la réception de {{ number_format($order->total_amount, 0, ',', ' ') }} F en espèces ?')">
-                @csrf @method('PATCH')
+                @csrf @method('PATCH')<input type="hidden" name="method" value="cash">
                 <button class="px-4 py-2 rounded-xl text-xs font-bold bg-green-100 text-green-700 hover:bg-green-200">
                     Encaisser en espèces
                 </button>

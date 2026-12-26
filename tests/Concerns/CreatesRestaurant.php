@@ -2,6 +2,7 @@
 
 namespace Tests\Concerns;
 
+use App\Enums\Role;
 use App\Models\Dish;
 use App\Models\Order;
 use App\Models\Restaurant;
@@ -19,12 +20,21 @@ trait CreatesRestaurant
             'is_active' => true,
             'subscription_expires_at' => now()->addMonth(),
         ]);
+        $restaurant->cashSessions()->create(['opening_float' => 0, 'opened_at' => now()]);
         $restaurant->tables()->create(['number' => '1', 'is_active' => true]);
         $restaurant->menus()->create(['name' => 'Carte', 'is_active' => true])
             ->categories()->create(['name' => 'Plats'])
             ->dishes()->create(['name' => 'Garba', 'price' => 3000, 'is_available' => true]);
 
         return $restaurant;
+    }
+
+    protected function createMember(Restaurant $restaurant, Role $role): User
+    {
+        $member = User::factory()->create()->forceFill(['role' => $role, 'restaurant_id' => $restaurant->id]);
+        $member->save();
+
+        return $member;
     }
 
     protected function dishOf(Restaurant $restaurant): Dish
@@ -48,7 +58,7 @@ trait CreatesRestaurant
     protected function createAdmin(): User
     {
         $admin = User::factory()->make();
-        $admin->role = 'super_admin';
+        $admin->role = Role::SuperAdmin;
         $admin->save();
 
         return $admin;

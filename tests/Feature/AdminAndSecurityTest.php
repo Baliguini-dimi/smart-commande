@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Enums\Role;
 use App\Models\Plan;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -16,7 +17,7 @@ class AdminAndSecurityTest extends TestCase
     {
         $restaurant = $this->createRestaurant();
 
-        $this->actingAs($restaurant->user)->get('/admin')->assertRedirect('/login');
+        $this->actingAs($restaurant->user)->get('/admin')->assertForbidden();
 
         $this->actingAs($this->createAdmin());
         $this->get('/home')->assertRedirect('/admin');
@@ -45,7 +46,7 @@ class AdminAndSecurityTest extends TestCase
             'password' => 'password-for-test', 'password_confirmation' => 'password-for-test',
         ])->assertRedirect('/home');
 
-        $this->assertSame('gerant', User::sole()->role);
+        $this->assertSame(Role::Owner, User::sole()->role);
     }
 
     public function test_create_admin_command(): void
@@ -56,7 +57,7 @@ class AdminAndSecurityTest extends TestCase
             ->expectsQuestion('Password (12 characters minimum)', 'long-test-password')
             ->assertSuccessful();
 
-        $this->assertTrue(User::sole()->isSuperAdmin());
+        $this->assertTrue(User::sole()->role === Role::SuperAdmin);
     }
 
     public function test_security_headers_are_sent(): void

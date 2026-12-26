@@ -113,36 +113,36 @@ class MenuController extends Controller
     public function storeDish(Request $request, Category $category)
     {
         Gate::authorize('update', $category->menu);
+        $data = $this->validateDish($request);
 
-        $request->validate([
-            'name' => 'required|string|max:150',
-            'description' => 'nullable|string|max:500',
-            'price' => 'required|integer|min:0|max:10000000',
-            'image' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:3048',
-        ]);
-
-        $imagePath = null;
         if ($request->hasFile('image')) {
-            try {
-                $imagePath = $this->fileUpload->uploadImage(
-                    $request->file('image'), 'dishes'
-                );
-            } catch (\Exception $e) {
-                return back()->withErrors(['image' => $e->getMessage()]);
-            }
+            $data['image'] = $this->fileUpload->uploadImage($request->file('image'), 'dishes');
         }
 
-        Dish::create([
-            'category_id' => $category->id,
-            'name' => $request->name,
-            'description' => $request->description,
-            'price' => $request->price,
-            'image' => $imagePath,
+        $category->dishes()->create($data + [
             'is_available' => true,
-            'sort_order' => Dish::where('category_id', $category->id)->count(),
+            'sort_order' => $category->dishes()->count(),
         ]);
 
         return back()->with('success', 'Plat ajouté.');
+    }
+
+    public function updateDish(Request $request, Dish $dish)
+    {
+        Gate::authorize('update', $dish->category->menu);
+        $data = $this->validateDish($request);
+        $previousImage = null;
+
+        if ($request->hasFile('image')) {
+            $previousImage = $dish->image;
+            $data['image'] = $this->fileUpload->uploadImage($request->file('image'), 'dishes');
+            $data['image_credit'] = null;
+        }
+
+        $dish->update($data);
+        $this->fileUpload->delete($previousImage);
+
+        return back()->with('success', 'Plat modifié.');
     }
 
     public function toggleDish(Dish $dish)
@@ -163,6 +163,20 @@ class MenuController extends Controller
         $dish->delete();
 
         return back()->with('success', 'Plat supprimé.');
+    }
+
+    private function validateDish(Request $request): array
+    {
+        $data = $request->validate([
+            'name' => 'required|string|max:150',
+            'description' => 'nullable|string|max:500',
+            'price' => 'required|integer|min:0|max:10000000',
+            'is_featured' => 'nullable|boolean',
+            'image' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:5120',
+        ]);
+        unset($data['image']);
+
+        return ['is_featured' => $request->boolean('is_featured')] + $data;
     }
 
     private function ensureCanActivateMenu(): void
