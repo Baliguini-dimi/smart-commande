@@ -10,7 +10,7 @@ Application de commande pour restaurants et maquis. Le client scanne le QR code 
 
 ## Prérequis
 
-- PHP 8.2 ou plus, avec les extensions `pdo_sqlite` ou `pdo_mysql`, `fileinfo` et `intl`
+- PHP 8.3 ou plus (8.4 conseillé), avec les extensions `pdo_sqlite` ou `pdo_mysql`, `fileinfo`, `gd`, `intl` et `mbstring`
 - Composer 2 et Node.js 20.19 ou plus
 - SQLite pour le développement, MySQL ou MariaDB pour la production
 
