@@ -3,11 +3,8 @@ name: Tests
 on:
   push:
     branches:
-      - master
-      - '*.x'
+      - main
   pull_request:
-  schedule:
-    - cron: '0 0 * * *'
 
 permissions:
   contents: read
@@ -19,7 +16,7 @@ jobs:
     strategy:
       fail-fast: true
       matrix:
-        php: [8.2, 8.3, 8.4]
+        php: [8.3, 8.4]
 
     name: PHP ${{ matrix.php }}
 
@@ -31,8 +28,17 @@ jobs:
         uses: shivammathur/setup-php@v2
         with:
           php-version: ${{ matrix.php }}
-          extensions: dom, curl, libxml, mbstring, zip, pcntl, pdo, sqlite, pdo_sqlite
+          extensions: dom, curl, exif, fileinfo, gd, intl, libxml, mbstring, zip, pcntl, pdo, sqlite, pdo_sqlite
           coverage: none
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Build the interface
+        run: npm ci && npm run build
 
       - name: Install Composer dependencies
         run: composer install --prefer-dist --no-interaction --no-progress
@@ -45,3 +51,29 @@ jobs:
 
       - name: Execute tests
         run: php artisan test
+
+  demo:
+    runs-on: ubuntu-latest
+    name: Demo image
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v6
+
+      - name: Build the image
+        run: docker build --build-arg APP_URL=http://localhost:8080 -t au-grin .
+
+      # Same memory as the free plan of Render.
+      - name: Start it
+        run: |
+          docker run -d --name demo --memory 512m -p 8080:10000 -e PORT=10000 au-grin
+          for i in $(seq 60); do curl -fs http://localhost:8080/up > /dev/null && break; sleep 1; done
+          docker logs demo
+
+      - name: Open the main pages
+        run: |
+          for path in / /login /r/la-cour-des-braises /r/la-cour-des-braises/commander /manifest.webmanifest /sw.js; do
+            curl -fsS -o /dev/null -w "%{http_code} %{time_total}s $path\n" -H 'X-Forwarded-Proto: https' "http://localhost:8080$path"
+          done
+          curl -fsS http://localhost:8080/r/la-cour-des-braises | grep -q 'demo-013'
+          docker stats --no-stream demo

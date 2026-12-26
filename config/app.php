@@ -65,6 +65,12 @@ return [
     |
     */
 
+    // Public demo: known passwords, only the actions of a normal service. See App\Http\Middleware\ProtectDemo.
+    'demo' => (bool) env('APP_DEMO', false),
+
+    // Address of the proxy in front of the application, or * when nothing else can reach it.
+    'trusted_proxies' => env('TRUSTED_PROXIES'),
+
     'timezone' => 'UTC',
 
     /*

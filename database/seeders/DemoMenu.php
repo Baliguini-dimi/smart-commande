@@ -4,7 +4,7 @@ namespace Database\Seeders;
 
 /**
  * The demo menu: category => [dish, price in FCFA, popularity, photo number, author of the photo, description].
- * Photos are not in the repository, see docs/DEMO.md.
+ * Only the photos without a signature are in the repository, see docs/DEMO.md.
  */
 class DemoMenu
 {
@@ -89,4 +89,6 @@ class DemoMenu
 
     /** Shown on the page of the restaurant. */
     public const FEATURED = ['Foutou banane, sauce graine', 'Carpe braisée, attiéké', 'Poulet braisé', 'Kedjenou de poulet', 'Brochettes de bœuf', 'Choukouya de mouton', 'Garba royal', 'Cocktail de fruits'];
+
+    public const FEATURED_IN_PUBLIC_DEMO = ['Brochettes de bœuf', 'Demi-poulet braisé', 'Gigot d\'agneau braisé', 'Poulet frit, piment maison', 'Émincé de bœuf, riz', 'Cocktail de fruits'];
 }

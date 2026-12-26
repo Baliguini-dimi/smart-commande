@@ -7,6 +7,7 @@
     <meta name="theme-color" content="#8E1538">
     <title>@hasSection('title')@yield('title') | @endif{{ config('app.name') }}</title>
     @hasSection('description')<meta name="description" content="@yield('description')">@endif
+    @if(config('app.demo'))<meta name="robots" content="noindex">@endif
     <link rel="icon" href="/favicon.svg" type="image/svg+xml">
     <link rel="apple-touch-icon" href="/brand/icon-192.png">
     <link rel="manifest" href="/@yield('manifest', 'manifest.webmanifest')">

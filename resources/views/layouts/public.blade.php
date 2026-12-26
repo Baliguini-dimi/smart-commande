@@ -44,5 +44,6 @@
             </div>
         @endif
     </div>
+    @if(config('app.demo'))<p class="cadre border-t border-cendre py-5 text-trait">Démonstration : restaurants, ventes et personnes fictifs. <a class="font-semibold text-banane underline underline-offset-4" href="{{ route('login') }}">Essayer les écrans de l'équipe</a></p>@endif
 </footer>
 @endsection

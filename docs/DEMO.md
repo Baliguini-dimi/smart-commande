@@ -36,8 +36,19 @@ Le mot de passe est `password` pour tous.
 
 La page publique est à `/r/la-cour-des-braises`. L'adresse d'une table contient un code secret : l'ouvrir depuis l'écran Tables, en cliquant sur son nom.
 
+## Démonstration publique
+
+`Dockerfile` et `render.yaml` préparent une démonstration sur l'offre gratuite de Render. Ce n'est pas une installation pour un vrai restaurant.
+
+- La base est construite avec l'image. À chaque démarrage, `demo:refresh` ramène les dates au présent.
+- Render arrête le service après 15 minutes sans visite et efface ce que les visiteurs ont fait. La visite suivante attend environ une minute.
+- Avec `APP_DEMO=true`, les visiteurs peuvent commander, cuisiner, servir, encaisser et réserver. Tout le reste est refusé par `ProtectDemo`, et les comptes de la plateforme n'existent pas.
+- Ne jamais mettre `APP_DEMO=true` sur une vraie base.
+
+Mise en ligne : dans Render, New, Blueprint, puis choisir le dépôt et la branche. Si l'adresse obtenue n'est pas `https://au-grin.onrender.com`, corriger `APP_URL` dans `render.yaml` : les QR codes la contiennent.
+
 ## Photos
 
-Les photos sont lues dans `storage/app/demo-photos`, hors de Git. Sans ce dossier, tout fonctionne mais les plats n'ont pas d'image.
+Treize photos sans signature sont dans `database/demo-photos`. Les autres sont lues dans `storage/app/demo-photos`, hors de Git. Sans ce dossier, tout fonctionne, avec moins d'images.
 
-Certaines portent la signature de créateurs TikTok (@ange_crea, @didiacuisine, @1chocolat_noir, @bazopchok). Leur accord est nécessaire avant toute publication.
+Parmi ces dernières, certaines portent la signature de créateurs TikTok (@ange_crea, @didiacuisine, @1chocolat_noir, @bazopchok). Leur accord est nécessaire avant toute publication.

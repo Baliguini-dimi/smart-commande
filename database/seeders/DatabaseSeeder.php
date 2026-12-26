@@ -12,6 +12,7 @@ use App\Services\FileUploadService;
 use App\Services\QrCodeService;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Hash;
 
 /**
@@ -29,10 +30,17 @@ class DatabaseSeeder extends Seeder
 
     public function run(): void
     {
-        if (app()->isProduction()) {
+        $demo = config('app.demo');
+
+        if (app()->isProduction() && ! $demo) {
             $this->command?->error('Demo data must not be loaded in production.');
 
             return;
+        }
+
+        if ($demo) {
+            // A whole day of sales, whatever the hour of the build. The demo:refresh command cuts it at the real hour.
+            Carbon::setTestNow(today()->setTime(22, 45));
         }
 
         mt_srand(2026);
@@ -42,11 +50,15 @@ class DatabaseSeeder extends Seeder
         $pro = Plan::create(['name' => 'Restaurant', 'price_monthly' => 15000, 'max_tables' => 30, 'max_menus' => 3]);
         $large = Plan::create(['name' => 'Grande maison', 'price_monthly' => 35000, 'max_tables' => 100, 'max_menus' => 10]);
 
-        $this->person('Awa Koné', 'admin@example.test', Role::SuperAdmin);
-        $this->person('Marc Kouadio', 'support@example.test', Role::Support);
+        // The passwords are public in the demo: nobody may enter the platform side.
+        if (! $demo) {
+            $this->person('Awa Koné', 'admin@example.test', Role::SuperAdmin);
+            $this->person('Marc Kouadio', 'support@example.test', Role::Support);
+        }
 
         $this->largeRestaurant($large);
         $this->smallRestaurants($starter, $pro);
+        Carbon::setTestNow();
     }
 
     private function largeRestaurant(Plan $plan): void
@@ -116,7 +128,7 @@ class DatabaseSeeder extends Seeder
                 'city' => $city,
                 'phone' => '07 00 00 00 '.(20 + $index),
                 'opening_hours' => $index === 2 ? 'Du mercredi au dimanche, 11 h à 22 h' : 'Tous les jours, 10 h à 22 h',
-                'cover' => $this->photo($photo, 'covers'),
+                'cover' => $this->photo($photo, 'covers') ?? $this->photo(['085', '008', '009', '012'][$index], 'covers'),
                 'accepts_takeaway' => $index !== 1,
                 'accepts_reservations' => $index === 2,
                 'subscription_expires_at' => now()->addDays($daysLeft),
@@ -166,13 +178,14 @@ class DatabaseSeeder extends Seeder
             $category = $menu->categories()->create(['name' => $name, 'sort_order' => ++$position]);
 
             foreach ($dishes as $order => [$dishName, $price, , $photo, $author, $description]) {
+                $image = $photo ? $this->photo($photo, 'dishes') : null;
                 $dish = $category->dishes()->create([
                     'name' => $dishName,
                     'price' => $price,
                     'description' => $description,
-                    'image' => $photo ? $this->photo($photo, 'dishes') : null,
-                    'image_credit' => $author,
-                    'is_featured' => in_array($dishName, DemoMenu::FEATURED, true),
+                    'image' => $image,
+                    'image_credit' => $image ? $author : null,
+                    'is_featured' => in_array($dishName, config('app.demo') ? DemoMenu::FEATURED_IN_PUBLIC_DEMO : DemoMenu::FEATURED, true),
                     'is_available' => ! ($dishName === 'Soupe du pêcheur' && $restaurant->slug === 'la-cour-des-braises'),
                     'sort_order' => $order,
                 ]);
@@ -251,7 +264,8 @@ class DatabaseSeeder extends Seeder
     private function photo(string $number, string $folder): ?string
     {
         if (! array_key_exists("$folder/$number", $this->photos)) {
-            $source = glob(storage_path("app/demo-photos/$number.*"))[0] ?? null;
+            // The public demo only shows the photos of the repository, which carry nobody's signature.
+            $source = (config('app.demo') ? [] : glob(storage_path("app/demo-photos/$number.*")))[0] ?? glob(database_path("demo-photos/$number.webp"))[0] ?? null;
             $this->photos["$folder/$number"] = $source && ! app()->runningUnitTests()
                 ? $this->files->storeFrom($source, $folder, "demo-$number")
                 : null;
