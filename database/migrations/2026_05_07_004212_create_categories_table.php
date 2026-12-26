@@ -11,8 +11,8 @@ return new class extends Migration
         Schema::create('categories', function (Blueprint $table) {
             $table->id();
             $table->foreignId('menu_id')
-                  ->constrained()
-                  ->onDelete('cascade');
+                ->constrained()
+                ->onDelete('cascade');
             $table->string('name');             // Ex: Grillades, Boissons, Desserts
             $table->string('icon')->nullable(); // Emoji ou icône
             $table->integer('sort_order')->default(0); // Ordre d'affichage

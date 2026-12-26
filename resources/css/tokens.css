@@ -1,0 +1,21 @@
+/* Single source for colours, type and spacing. Explained in DESIGN.md. */
+:root {
+    --bissap: 142 21 56;
+    --bissap-fonce: 104 13 40;
+    --banane: 244 194 31;
+    --charbon: 23 19 15;
+    --cendre: 104 94 98;
+    --trait: 224 218 220;
+    --brume: 246 244 245;
+    --blanc: 255 255 255;
+    --feuille: 38 101 57;
+    --piment: 184 40 24;
+
+    --font-titre: 'Ojuju Variable', 'Trebuchet MS', sans-serif;
+    --font-texte: 'Barlow', 'Segoe UI', Arial, sans-serif;
+
+    --rayon: 3px;
+    --section: clamp(3.5rem, 9vw, 7rem);
+    --duree: 0.45s;
+    --courbe: cubic-bezier(0.22, 0.8, 0.3, 1);
+}

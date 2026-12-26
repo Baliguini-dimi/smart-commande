@@ -11,11 +11,11 @@ return new class extends Migration
         Schema::create('order_items', function (Blueprint $table) {
             $table->id();
             $table->foreignId('order_id')
-                  ->constrained()
-                  ->onDelete('cascade');
+                ->constrained()
+                ->onDelete('cascade');
             $table->foreignId('dish_id')
-                  ->constrained()
-                  ->onDelete('cascade');
+                ->constrained()
+                ->onDelete('cascade');
             $table->integer('quantity');               // Quantité commandée
             $table->decimal('unit_price', 10, 0);     // Prix unitaire au moment de la commande
             $table->decimal('subtotal', 10, 0);       // quantity × unit_price

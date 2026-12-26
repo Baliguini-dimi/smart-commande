@@ -11,8 +11,8 @@ return new class extends Migration
         Schema::create('dishes', function (Blueprint $table) {
             $table->id();
             $table->foreignId('category_id')
-                  ->constrained()
-                  ->onDelete('cascade');
+                ->constrained()
+                ->onDelete('cascade');
             $table->string('name');                       // Nom du plat
             $table->text('description')->nullable();      // Description
             $table->decimal('price', 10, 0);             // Prix en FCFA (pas de centimes)

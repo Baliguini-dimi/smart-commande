@@ -11,25 +11,25 @@ return new class extends Migration
         Schema::create('orders', function (Blueprint $table) {
             $table->id();
             $table->foreignId('restaurant_id')
-                  ->constrained()
-                  ->onDelete('cascade');
+                ->constrained()
+                ->onDelete('cascade');
             $table->foreignId('restaurant_table_id')
-                  ->constrained()
-                  ->onDelete('cascade');
+                ->constrained()
+                ->onDelete('cascade');
             // Statut de la commande
             $table->enum('status', [
                 'pending',     // En attente
                 'preparing',   // En préparation
                 'ready',       // Prêt à servir
-                'served'       // Servi
+                'served',       // Servi
             ])->default('pending');
             $table->decimal('total_amount', 10, 0);  // Montant total FCFA
             // Mode de paiement choisi par le client
             $table->enum('payment_method', [
-                'wave', 'orange_money', 'cash'
+                'wave', 'orange_money', 'cash',
             ])->nullable();
             $table->enum('payment_status', [
-                'pending', 'paid', 'failed'
+                'pending', 'paid', 'failed',
             ])->default('pending');
             $table->text('client_note')->nullable();  // Note du client
             $table->timestamps();

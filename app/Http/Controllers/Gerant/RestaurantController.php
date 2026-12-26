@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Gerant;
 
+use App\Enums\Role;
 use App\Http\Controllers\Controller;
 use App\Models\Restaurant;
 use App\Services\FileUploadService;
@@ -14,53 +15,53 @@ class RestaurantController extends Controller
     public function edit()
     {
         $restaurant = auth()->user()->restaurant;
-        return view('gerant.restaurant.edit', compact('restaurant'));
+
+        return view('gerant.restaurant.edit', [
+            'restaurant' => $restaurant,
+            'zones' => $restaurant?->deliveryZones()->orderBy('name')->get() ?? collect(),
+        ]);
     }
 
     public function update(Request $request)
     {
-        $request->validate([
-            'name'        => 'required|string|max:100',
-            'phone'       => 'nullable|string|max:20',
-            'address'     => 'nullable|string|max:255',
-            'description' => 'nullable|string|max:500',
-            'logo'        => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
+        $restaurant = $request->user()->restaurant;
+        // Only an owner without a restaurant may create one.
+        abort_if(! $restaurant && $request->user()->role !== Role::Owner, 403);
+
+        $data = $request->validate([
+            'name' => 'required|string|max:100',
+            'phone' => 'nullable|string|max:20',
+            'address' => 'nullable|string|max:255',
+            'city' => 'nullable|string|max:80',
+            'opening_hours' => 'nullable|string|max:150',
+            'description' => 'nullable|string|max:300',
+            'story' => 'nullable|string|max:3000',
+            'logo' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
+            'cover' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:5120',
         ], [
             'name.required' => 'Le nom du restaurant est obligatoire.',
         ]);
 
-        $restaurant = auth()->user()->restaurant;
-        $logoPath   = $restaurant?->logo;
-
-        if ($request->hasFile('logo')) {
-            try {
-                if ($logoPath) $this->fileUpload->delete($logoPath);
-                $logoPath = $this->fileUpload->uploadImage($request->file('logo'), 'logos');
-            } catch (\Exception $e) {
-                return back()->withErrors(['logo' => $e->getMessage()]);
+        foreach (['is_taking_orders', 'accepts_takeaway', 'accepts_delivery', 'accepts_reservations'] as $flag) {
+            if ($restaurant || $flag !== 'is_taking_orders') {
+                $data[$flag] = $request->boolean($flag);
             }
         }
 
-        if ($restaurant) {
-            $restaurant->update([
-                'name'        => $request->name,
-                'phone'       => $request->phone,
-                'address'     => $request->address,
-                'description' => $request->description,
-                'logo'        => $logoPath,
-            ]);
-        } else {
-            Restaurant::create([
-                'user_id'     => auth()->id(),
-                'name'        => $request->name,
-                'phone'       => $request->phone,
-                'address'     => $request->address,
-                'description' => $request->description,
-                'logo'        => $logoPath,
-            ]);
+        unset($data['logo'], $data['cover']);
+        $replaced = [];
+
+        foreach (['logo' => 'logos', 'cover' => 'covers'] as $field => $folder) {
+            if ($request->hasFile($field)) {
+                $data[$field] = $this->fileUpload->uploadImage($request->file($field), $folder, $field);
+                $replaced[] = $restaurant?->$field;
+            }
         }
 
+        $restaurant ? $restaurant->update($data) : Restaurant::create($data + ['user_id' => $request->user()->id]);
+        array_walk($replaced, fn (?string $path) => $this->fileUpload->delete($path));
+
         return redirect()->route('gerant.dashboard')
-               ->with('success', 'Restaurant enregistré avec succès.');
+            ->with('success', 'Restaurant enregistré avec succès.');
     }
 }

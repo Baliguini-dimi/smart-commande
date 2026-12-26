@@ -1,136 +1,28 @@
-@extends('layouts.gerant')
-
+@extends('layouts.panel')
 @section('title', 'Statistiques')
-@section('page_title', 'Statistiques')
-@section('page_subtitle', 'Analyse de votre activité')
+@section('actions')
+    @foreach($periods as $days => $label)<a class="filtre inline-flex items-center" href="{{ route('gerant.analytics', ['jours' => $days]) }}" @if($report['days'] === $days) aria-current="true" @endif>{{ $label }}</a>@endforeach
+@endsection
 
 @section('content')
+@php $now = $report['current']; $before = $report['previous']; $than = 'par rapport aux '.$report['days'].' jours d\'avant'; @endphp
+<dl class="grid grid-cols-2 border-l border-t border-trait lg:grid-cols-[1.5fr_1fr_1fr_1fr]">
+    <div class="col-span-2 border-b border-r border-trait p-4 lg:col-span-1"><dt>Ventes encaissées</dt><dd><span class="font-titre text-4xl font-bold text-bissap"><x-money :amount="$now['sales']"/></span><x-change :current="$now['sales']" :previous="$before['sales']" :than="$than"/></dd></div>
+    <div class="border-b border-r border-trait p-4"><dt>Commandes payées</dt><dd><span class="font-titre text-3xl font-bold">{{ number_format($now['orders'], 0, ',', "\u{00A0}") }}</span><x-change :current="$now['orders']" :previous="$before['orders']" than=""/></dd></div>
+    <div class="border-b border-r border-trait p-4"><dt>Panier moyen</dt><dd><span class="font-titre text-3xl font-bold"><x-money :amount="$now['basket']"/></span><x-change :current="$now['basket']" :previous="$before['basket']" than=""/></dd></div>
+    <div class="col-span-2 border-b border-r border-trait p-4 lg:col-span-1"><dt>Temps de préparation</dt><dd><span class="font-titre text-3xl font-bold">{{ $report['preparation'] === null ? 'Non mesuré' : $report['preparation'].' min' }}</span><p class="mt-1 text-sm text-cendre">{{ $report['cancelled'] }} {{ $report['cancelled'] > 1 ? 'commandes annulées' : 'commande annulée' }}</p></dd></div>
+</dl>
 
-{{-- Cartes résumé --}}
-<div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-    @foreach([
-        ['label' => 'Commandes ce mois', 'value' => $monthOrders ?? 0,     'icon' => 'clipboard-document-list', 'color' => 'blue'],
-        ['label' => 'Ventes ce mois',    'value' => number_format($monthSales ?? 0, 0, ',', ' ') . ' F', 'icon' => 'banknotes', 'color' => 'green'],
-        ['label' => 'Commandes totales', 'value' => $totalOrders ?? 0,     'icon' => 'chart-bar',              'color' => 'purple'],
-        ['label' => 'Tables actives',    'value' => $activeTables ?? 0,    'icon' => 'squares-2x2',            'color' => 'amber'],
-    ] as $stat)
-    <div class="bg-white rounded-2xl p-5 border border-gray-100 shadow-sm">
-        <div class="flex items-center justify-between mb-3">
-            <span class="text-xs font-bold text-gray-400 uppercase tracking-wide">
-                {{ $stat['label'] }}
-            </span>
-            <div class="w-10 h-10 bg-{{ $stat['color'] }}-50 rounded-xl flex items-center justify-center">
-                <x-dynamic-component
-                    :component="'heroicon-o-' . $stat['icon']"
-                    class="w-5 h-5 text-{{ $stat['color'] }}-600"/>
-            </div>
-        </div>
-        <div class="text-2xl font-extrabold text-gray-900"
-             style="font-family:'Plus Jakarta Sans',sans-serif">
-            {{ $stat['value'] }}
-        </div>
-    </div>
-    @endforeach
+@if(! $now['orders'])
+    <x-empty icon="stats" class="mt-8">Aucune vente encaissée sur cette période. Choisissez une période plus longue.</x-empty>
+@else
+<section class="mt-10"><h2 class="text-2xl">Ventes encaissées</h2><x-chart.columns :points="$report['sales']" label="Ventes encaissées" money/></section>
+<div class="mt-10 grid gap-x-14 gap-y-10 lg:grid-cols-2">
+    <section><h2 class="text-2xl">Heures de commande</h2>@if($report['hours']->isNotEmpty())<x-chart.columns :points="$report['hours']" label="Commandes par heure"/>@endif</section>
+    <section><h2 class="text-2xl">Plats les plus vendus</h2><x-chart.bars :points="$report['dishes']" class="mt-4"/></section>
+    <section><h2 class="text-2xl">Moyens de paiement</h2><x-chart.bars :points="$report['methods']" money class="mt-4"/></section>
+    <section><h2 class="text-2xl">Type de commande</h2><x-chart.bars :points="$report['types']" money class="mt-4"/></section>
+    @if($report['team']->isNotEmpty())<section><h2 class="text-2xl">Commandes prises par l'équipe</h2><x-chart.bars :points="$report['team']" class="mt-4"/></section>@endif
 </div>
-
-<div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
-
-    {{-- Ventes 7 derniers jours --}}
-    <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
-        <h3 class="font-bold text-gray-800 mb-4 flex items-center gap-2"
-            style="font-family:'Plus Jakarta Sans',sans-serif">
-            <x-heroicon-o-arrow-trending-up class="w-5 h-5 text-blue-600"/>
-            Ventes — 7 derniers jours
-        </h3>
-        @if(($weeklyData ?? collect())->count() > 0)
-        <div class="flex items-end gap-2 h-32">
-            @php $maxVal = $weeklyData->max('total') ?: 1; @endphp
-            @foreach($weeklyData as $day)
-            <div class="flex-1 flex flex-col items-center gap-1">
-                <div class="text-xs text-gray-400 font-medium">
-                    {{ number_format($day->total / 1000, 0) }}k
-                </div>
-                <div class="w-full bg-blue-600 rounded-t-lg transition-all"
-                     style="height: {{ max(4, ($day->total / $maxVal) * 100) }}px">
-                </div>
-                <div class="text-xs text-gray-400">
-                    {{ \Carbon\Carbon::parse($day->date)->format('d/m') }}
-                </div>
-            </div>
-            @endforeach
-        </div>
-        @else
-        <div class="flex flex-col items-center justify-center h-32 text-gray-400">
-            <x-heroicon-o-chart-bar class="w-10 h-10 mb-2 text-gray-300"/>
-            <p class="text-sm">Données disponibles après les premières commandes</p>
-        </div>
-        @endif
-    </div>
-
-    {{-- Top plats --}}
-    <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
-        <h3 class="font-bold text-gray-800 mb-4 flex items-center gap-2"
-            style="font-family:'Plus Jakarta Sans',sans-serif">
-            <x-heroicon-o-trophy class="w-5 h-5 text-amber-500"/>
-            Top 5 plats du mois
-        </h3>
-        @forelse($topDishes ?? [] as $index => $dish)
-        <div class="flex items-center gap-3 mb-3">
-            <span class="w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold flex-shrink-0
-                {{ $index === 0 ? 'bg-amber-100 text-amber-700' :
-                   ($index === 1 ? 'bg-gray-100 text-gray-600' :
-                   ($index === 2 ? 'bg-orange-100 text-orange-700' : 'bg-blue-50 text-blue-600')) }}">
-                {{ $index + 1 }}
-            </span>
-            <div class="flex-1 min-w-0">
-                <div class="text-sm font-semibold text-gray-800 truncate">
-                    {{ $dish->dish_name }}
-                </div>
-                <div class="w-full bg-gray-100 rounded-full h-1.5 mt-1">
-                    @php $maxQty = $topDishes->max('total_quantity') ?: 1; @endphp
-                    <div class="bg-blue-500 h-1.5 rounded-full"
-                         style="width: {{ ($dish->total_quantity / $maxQty) * 100 }}%">
-                    </div>
-                </div>
-            </div>
-            <span class="text-sm font-bold text-gray-600 flex-shrink-0">
-                {{ $dish->total_quantity }}x
-            </span>
-        </div>
-        @empty
-        <div class="flex flex-col items-center justify-center h-24 text-gray-400">
-            <x-heroicon-o-trophy class="w-8 h-8 mb-2 text-gray-300"/>
-            <p class="text-sm">Aucune commande ce mois</p>
-        </div>
-        @endforelse
-    </div>
-</div>
-
-{{-- Commandes par statut --}}
-<div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
-    <h3 class="font-bold text-gray-800 mb-4 flex items-center gap-2"
-        style="font-family:'Plus Jakarta Sans',sans-serif">
-        <x-heroicon-o-clipboard-document-list class="w-5 h-5 text-blue-600"/>
-        Répartition des commandes ce mois
-    </h3>
-    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        @foreach([
-            ['key' => 'pending',   'label' => 'En attente',     'color' => 'amber'],
-            ['key' => 'preparing', 'label' => 'En préparation', 'color' => 'blue'],
-            ['key' => 'ready',     'label' => 'Prêt',           'color' => 'green'],
-            ['key' => 'served',    'label' => 'Servi',          'color' => 'gray'],
-        ] as $s)
-        <div class="bg-{{ $s['color'] }}-50 rounded-xl p-4 text-center">
-            <div class="text-2xl font-extrabold text-{{ $s['color'] }}-700 mb-1"
-                 style="font-family:'Plus Jakarta Sans',sans-serif">
-                {{ $statusCounts[$s['key']] ?? 0 }}
-            </div>
-            <div class="text-xs font-semibold text-{{ $s['color'] }}-600">
-                {{ $s['label'] }}
-            </div>
-        </div>
-        @endforeach
-    </div>
-</div>
-
+@endif
 @endsection

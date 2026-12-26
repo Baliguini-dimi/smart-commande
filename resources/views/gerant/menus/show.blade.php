@@ -1,248 +1,38 @@
-@extends('layouts.gerant')
-@use('Illuminate\Support\Facades\Storage')
-
+@extends('layouts.panel')
 @section('title', $menu->name)
-@section('page_title', $menu->name)
-@section('page_subtitle', 'Gérez les catégories et les plats')
-
+@section('actions')<a class="btn-trait" href="{{ route('gerant.menus.index') }}">Tous les menus</a><button type="button" class="btn-principal" data-ouvrir="categorie"><x-icon name="plus" class="h-5 w-5"/>Catégorie</button>@endsection
 @section('content')
-
-<div class="mb-4">
-    <a href="{{ route('gerant.menus.index') }}"
-       class="inline-flex items-center gap-1.5 text-sm text-blue-600 hover:underline">
-        <x-heroicon-o-arrow-left class="w-4 h-4"/>
-        Retour aux menus
-    </a>
-</div>
-
-<div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-
-    {{-- ═══ CATÉGORIES + PLATS ═══ --}}
-    <div class="lg:col-span-2 space-y-4">
-
-        @forelse($menu->categories as $category)
-        <div class="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
-
-            {{-- En-tête catégorie --}}
-            <div class="px-5 py-3 bg-blue-50 flex items-center justify-between border-b border-blue-100">
-                <div class="flex items-center gap-2">
-                    <x-heroicon-o-tag class="w-4 h-4 text-blue-500"/>
-                    <span class="font-bold text-gray-800 text-sm">{{ $category->name }}</span>
-                    <span class="text-xs text-gray-400">({{ $category->dishes->count() }} plat(s))</span>
-                </div>
-                <form method="POST"
-                      action="{{ route('gerant.categories.destroy', $category) }}"
-                      onsubmit="return confirm('Supprimer cette catégorie et tous ses plats ?')">
-                    @csrf @method('DELETE')
-                    <button class="p-1.5 text-red-400 hover:text-red-600 hover:bg-red-50
-                                   rounded-lg transition-colors">
-                        <x-heroicon-o-trash class="w-4 h-4"/>
-                    </button>
-                </form>
-            </div>
-
-            {{-- Plats de la catégorie --}}
-            @foreach($category->dishes as $dish)
-            <div class="px-5 py-4 border-b border-gray-50 flex items-center gap-4">
-
-                {{-- Photo --}}
-                <div class="w-14 h-14 rounded-xl overflow-hidden flex-shrink-0 bg-gray-100">
-                    @if($dish->image)
-                        <img src="{{ Storage::url($dish->image) }}"
-                             alt="{{ $dish->name }}"
-                             class="w-full h-full object-cover">
-                    @else
-                        <div class="w-full h-full flex items-center justify-center bg-blue-50">
-                            <x-heroicon-o-photo class="w-6 h-6 text-blue-200"/>
-                        </div>
-                    @endif
-                </div>
-
-                {{-- Infos plat --}}
-                <div class="flex-1 min-w-0">
-                    <div class="font-semibold text-gray-800 text-sm truncate">{{ $dish->name }}</div>
-                    @if($dish->description)
-                        <div class="text-xs text-gray-400 truncate">{{ $dish->description }}</div>
-                    @endif
-                    <div class="font-bold text-blue-600 text-sm mt-0.5">
-                        {{ number_format($dish->price, 0, ',', ' ') }} FCFA
-                    </div>
-                </div>
-
-                {{-- Actions plat --}}
-                <div class="flex items-center gap-2 flex-shrink-0">
-
-                    {{-- Toggle disponibilité --}}
-                    <form method="POST" action="{{ route('gerant.dishes.toggle', $dish) }}">
-                        @csrf @method('PATCH')
-                        <button class="flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors
-                            {{ $dish->is_available
-                                ? 'bg-green-100 text-green-700 hover:bg-green-200'
-                                : 'bg-gray-100 text-gray-500 hover:bg-gray-200' }}">
-                            @if($dish->is_available)
-                                <x-heroicon-o-check-circle class="w-3.5 h-3.5"/>
-                                Dispo
-                            @else
-                                <x-heroicon-o-x-circle class="w-3.5 h-3.5"/>
-                                Rupture
-                            @endif
-                        </button>
-                    </form>
-
-                    {{-- Supprimer plat --}}
-                    <form method="POST" action="{{ route('gerant.dishes.destroy', $dish) }}"
-                          onsubmit="return confirm('Supprimer ce plat ?')">
-                        @csrf @method('DELETE')
-                        <button class="p-1.5 text-red-400 hover:text-red-600 hover:bg-red-50
-                                       rounded-lg transition-colors">
-                            <x-heroicon-o-trash class="w-3.5 h-3.5"/>
-                        </button>
-                    </form>
-                </div>
-            </div>
-            @endforeach
-
-            {{-- Formulaire ajout plat --}}
-            <div class="px-5 py-4 bg-gray-50">
-                <details class="group">
-                    <summary class="flex items-center gap-2 text-sm text-blue-600 font-semibold
-                                    cursor-pointer hover:text-blue-700 list-none">
-                        <x-heroicon-o-plus-circle class="w-4 h-4"/>
-                        Ajouter un plat
-                    </summary>
-                    <form method="POST"
-                          action="{{ route('gerant.categories.dishes.store', $category) }}"
-                          enctype="multipart/form-data"
-                          class="mt-4 space-y-3">
-                        @csrf
-                        <div class="grid grid-cols-2 gap-3">
-                            <input type="text" name="name"
-                                placeholder="Nom du plat *"
-                                class="w-full px-3 py-2 border border-gray-200 rounded-xl text-sm
-                                       focus:outline-none focus:border-blue-400">
-                            <input type="number" name="price"
-                                placeholder="Prix en FCFA *" min="0"
-                                class="w-full px-3 py-2 border border-gray-200 rounded-xl text-sm
-                                       focus:outline-none focus:border-blue-400">
-                        </div>
-                        <input type="text" name="description"
-                            placeholder="Description (optionnel)"
-                            class="w-full px-3 py-2 border border-gray-200 rounded-xl text-sm
-                                   focus:outline-none focus:border-blue-400">
-                        <div class="flex items-center gap-3">
-                            <input type="file" name="image" accept="image/*"
-                                class="text-xs text-gray-500 flex-1
-                                       file:mr-3 file:py-1.5 file:px-3 file:rounded-lg
-                                       file:border-0 file:bg-blue-50 file:text-blue-700
-                                       file:text-xs file:font-semibold">
-                            <button type="submit"
-                                class="bg-blue-600 text-white px-4 py-2 rounded-xl text-sm
-                                       font-bold hover:bg-blue-700 flex-shrink-0 flex items-center gap-1.5">
-                                <x-heroicon-o-check class="w-4 h-4"/>
-                                Ajouter
-                            </button>
-                        </div>
-                    </form>
-                </details>
-            </div>
-        </div>
-        @empty
-        <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-8 text-center">
-            <div class="w-14 h-14 bg-blue-50 rounded-2xl flex items-center
-                        justify-center mx-auto mb-3">
-                <x-heroicon-o-squares-plus class="w-7 h-7 text-blue-400"/>
-            </div>
-            <p class="text-gray-500 text-sm font-medium">Aucune catégorie</p>
-            <p class="text-gray-400 text-xs mt-1">
-                Ajoutez une catégorie depuis le panneau à droite
-            </p>
-        </div>
-        @endforelse
-    </div>
-
-    {{-- ═══ SIDEBAR : Ajouter catégorie ═══ --}}
-    <div class="space-y-4">
-
-        {{-- Formulaire catégorie --}}
-        <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
-            <h3 class="font-bold text-gray-800 mb-4 text-sm flex items-center gap-2"
-                style="font-family:'Plus Jakarta Sans',sans-serif">
-                <x-heroicon-o-plus-circle class="w-4 h-4 text-blue-600"/>
-                Nouvelle catégorie
-            </h3>
-            <form method="POST"
-                  action="{{ route('gerant.menus.categories.store', $menu) }}">
-                @csrf
-                <div class="mb-3">
-                    <input type="text" name="name"
-                        placeholder="Ex: Grillades, Boissons..."
-                        class="w-full px-4 py-3 border border-gray-200 rounded-xl text-sm
-                               focus:outline-none focus:border-blue-400 transition-colors">
-                    @error('name')
-                        <p class="text-red-500 text-xs mt-1">{{ $message }}</p>
-                    @enderror
-                </div>
-                <button type="submit"
-                    class="w-full bg-blue-600 text-white py-2.5 rounded-xl font-bold
-                           text-sm hover:bg-blue-700 transition-colors flex items-center
-                           justify-center gap-2">
-                    <x-heroicon-o-plus class="w-4 h-4"/>
-                    Ajouter la catégorie
-                </button>
-            </form>
-        </div>
-
-        {{-- Conseils --}}
-        <div class="bg-blue-50 rounded-2xl border border-blue-100 p-5">
-            <h4 class="font-bold text-blue-800 text-sm mb-3 flex items-center gap-2">
-                <x-heroicon-o-light-bulb class="w-4 h-4"/>
-                Conseils
-            </h4>
-            <ul class="text-xs text-blue-700 space-y-2">
-                <li class="flex items-start gap-1.5">
-                    <x-heroicon-o-check-circle class="w-3.5 h-3.5 flex-shrink-0 mt-0.5"/>
-                    Organisez vos plats en catégories claires
+@forelse($menu->categories as $category)
+    <section class="mb-10">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b-2 border-charbon pb-2"><h2 class="text-2xl">{{ $category->name }}</h2>
+            <div class="flex gap-2"><button type="button" class="btn-principal btn-petit" data-ouvrir="plat-nouveau-{{ $category->id }}">Ajouter un plat</button><x-action :to="route('gerant.categories.destroy', $category)" method="DELETE" class="!border-transparent !px-2" confirm="Supprimer cette catégorie et ses plats ?"><x-icon name="corbeille" class="h-5 w-5"/><span class="sr-only">Supprimer {{ $category->name }}</span></x-action></div></div>
+        <ul class="divide-y divide-trait">
+            @forelse($category->dishes as $dish)
+                <li class="flex items-center gap-4 py-3">
+                    <span class="photo flex h-16 w-16 shrink-0 items-center justify-center text-cendre">@if($dish->image)<img src="{{ $dish->thumbImageUrl() }}" alt="" loading="lazy" width="64" height="64">@else<x-icon name="marmite"/>@endif</span>
+                    <div class="min-w-0 flex-1"><p class="font-semibold">{{ $dish->name }}</p><p class="text-sm"><x-money :amount="$dish->price"/>@if($dish->optionGroups->isNotEmpty())<span class="ml-2 text-cendre">Choix : {{ $dish->optionGroups->pluck('name')->join(', ') }}</span>@endif</p>@unless($dish->is_available)<p class="text-sm font-semibold text-piment">En rupture</p>@endunless</div>
+                    <div class="flex flex-wrap justify-end gap-1"><x-action :to="route('gerant.dishes.toggle', $dish)">{{ $dish->is_available ? 'Rupture' : 'Remettre' }}</x-action><button type="button" class="btn-trait btn-petit" data-ouvrir="plat-{{ $dish->id }}">Modifier</button></div>
                 </li>
-                <li class="flex items-start gap-1.5">
-                    <x-heroicon-o-check-circle class="w-3.5 h-3.5 flex-shrink-0 mt-0.5"/>
-                    Ajoutez des photos pour augmenter les commandes
-                </li>
-                <li class="flex items-start gap-1.5">
-                    <x-heroicon-o-check-circle class="w-3.5 h-3.5 flex-shrink-0 mt-0.5"/>
-                    Marquez les plats en rupture plutôt que de les supprimer
-                </li>
-                <li class="flex items-start gap-1.5">
-                    <x-heroicon-o-check-circle class="w-3.5 h-3.5 flex-shrink-0 mt-0.5"/>
-                    Les prix sont en FCFA, sans centimes
-                </li>
-            </ul>
-        </div>
-
-        {{-- Statut du menu --}}
-        <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
-            <h4 class="font-bold text-gray-800 text-sm mb-3"
-                style="font-family:'Plus Jakarta Sans',sans-serif">
-                Statut du menu
-            </h4>
-            <div class="flex items-center justify-between">
-                <span class="flex items-center gap-2 text-sm
-                    {{ $menu->is_active ? 'text-green-700' : 'text-gray-500' }}">
-                    <span class="w-2 h-2 rounded-full
-                        {{ $menu->is_active ? 'bg-green-500' : 'bg-gray-400' }}"></span>
-                    {{ $menu->is_active ? 'Menu actif' : 'Menu inactif' }}
-                </span>
-                <form method="POST" action="{{ route('gerant.menus.update', $menu) }}">
-                    @csrf @method('PUT')
-                    <button class="text-xs font-semibold px-3 py-1.5 rounded-lg transition-colors
-                        {{ $menu->is_active
-                            ? 'bg-gray-100 text-gray-600 hover:bg-gray-200'
-                            : 'bg-green-100 text-green-700 hover:bg-green-200' }}">
-                        {{ $menu->is_active ? 'Désactiver' : 'Activer' }}
-                    </button>
-                </form>
-            </div>
-        </div>
-    </div>
-</div>
-
+            @empty<li class="py-4 text-cendre">Aucun plat dans cette catégorie.</li>@endforelse
+        </ul>
+    </section>
+    <x-sheet :id="'plat-nouveau-'.$category->id" :title="'Ajouter dans '.$category->name">@include('gerant.menus.dish-form', ['dish' => null])</x-sheet>
+    @foreach($category->dishes as $dish)
+        <x-sheet :id="'plat-'.$dish->id" :title="$dish->name">
+            @include('gerant.menus.dish-form')
+            <section class="mt-8 border-t-2 border-charbon pt-4"><h3 class="text-xl">Choix proposés au client</h3>
+                @foreach($dish->optionGroups as $group)<div class="flex items-start justify-between gap-3 border-b border-trait py-2"><p><strong>{{ $group->name }}</strong>{{ $group->min_choices ? ' (obligatoire)' : '' }}<br><span class="text-sm text-cendre">{{ $group->options->map(fn ($option) => $option->name.($option->extra_price ? ' +'.$option->extra_price.' F' : ''))->join(', ') }}</span></p><x-action :to="route('gerant.options.destroy', $group)" method="DELETE" confirm="Supprimer ce choix ?">Retirer</x-action></div>@endforeach
+                <details class="mt-3"><summary class="cursor-pointer py-2 font-semibold text-bissap">Ajouter un choix</summary>
+                    <form method="POST" action="{{ route('gerant.dishes.options.store', $dish) }}" class="mt-2 space-y-3" x-data="choices">@csrf
+                        <x-field name="name" :id="'choix-'.$dish->id" label="Nom du choix" placeholder="Accompagnement, piment" required maxlength="80"/>
+                        <div class="grid grid-cols-2 gap-3"><x-field name="min_choices" :id="'min-'.$dish->id" label="Minimum" type="number" min="0" max="10" value="0" required/><x-field name="max_choices" :id="'max-'.$dish->id" label="Maximum" type="number" min="1" max="10" value="1" required/></div>
+                        <template x-for="(row, index) in rows" :key="index"><div class="grid grid-cols-[1fr_7rem] gap-2"><input class="champ" :name="'options[' + index + '][name]'" placeholder="Alloco" aria-label="Nom de l'option" required maxlength="80"><input class="champ" type="number" min="0" :name="'options[' + index + '][extra_price]'" placeholder="+ 0 F" aria-label="Supplément en FCFA"></div></template>
+                        <button type="button" class="btn-discret" @click="rows.push({})" x-show="rows.length < 20">Une option de plus</button><button class="btn-trait w-full">Enregistrer ce choix</button>
+                    </form></details>
+            </section>
+            <div class="mt-6"><x-action :to="route('gerant.dishes.destroy', $dish)" method="DELETE" class="w-full !border-piment !text-piment" :confirm="'Supprimer '.$dish->name.' ? Les ventes passées sont conservées.'">Supprimer le plat</x-action></div>
+        </x-sheet>
+    @endforeach
+@empty<x-empty icon="carte">Commencez par une catégorie, par exemple « Grillades » ou « Boissons ».</x-empty>@endforelse
+<x-sheet id="categorie" title="Nouvelle catégorie"><form method="POST" action="{{ route('gerant.menus.categories.store', $menu) }}" class="space-y-4">@csrf<x-field name="name" label="Nom" required maxlength="100"/><button class="btn-principal w-full">Ajouter</button></form></x-sheet>
 @endsection

@@ -1,109 +1,19 @@
-@extends('layouts.admin')
-
-@section('title', 'Super Admin')
-@section('page_title', 'Tableau de bord')
-@section('page_subtitle', 'Vue globale de la plateforme Smart Commande')
-
+@extends('layouts.panel')
+@section('title', 'Vue générale')
 @section('content')
-
-{{-- Stats globales --}}
-<div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-    @foreach([
-        ['label' => 'Restaurants total',  'value' => $totalRestaurants,  'icon' => 'building-storefront', 'color' => 'bg-blue-900/50 text-blue-400'],
-        ['label' => 'Abonnés actifs',     'value' => $activeRestaurants, 'icon' => 'check-circle',        'color' => 'bg-green-900/50 text-green-400'],
-        ['label' => 'Commandes ce mois',  'value' => $monthOrders,       'icon' => 'clipboard-document-list', 'color' => 'bg-purple-900/50 text-purple-400'],
-        ['label' => 'Revenus ce mois',    'value' => number_format($monthRevenue, 0, ',', ' ') . ' F', 'icon' => 'banknotes', 'color' => 'bg-amber-900/50 text-amber-400'],
-    ] as $stat)
-    <div class="bg-blue-950/50 border border-blue-900 rounded-2xl p-5">
-        <div class="flex items-center justify-between mb-3">
-            <span class="text-xs font-bold text-blue-500 uppercase tracking-wide">
-                {{ $stat['label'] }}
-            </span>
-            <div class="w-9 h-9 {{ $stat['color'] }} rounded-xl flex items-center justify-center">
-                <x-dynamic-component
-                    :component="'heroicon-o-' . $stat['icon']"
-                    class="w-4 h-4"/>
-            </div>
-        </div>
-        <div class="text-2xl font-extrabold text-white"
-             style="font-family:'Plus Jakarta Sans',sans-serif">
-            {{ $stat['value'] }}
-        </div>
-    </div>
-    @endforeach
+<section class="grid gap-6 bg-bissap p-5 text-blanc sm:grid-cols-[1.6fr_1fr_1fr] md:p-7">
+    <div><p>Abonnements encaissés ce mois-ci</p><p class="font-titre text-5xl font-bold"><x-money :amount="$monthRevenue"/></p></div>
+    <div><p>Restaurants ouverts</p><p class="font-titre text-4xl font-bold">{{ $activeRestaurants }} <span class="text-xl">sur {{ $totalRestaurants }}</span></p></div>
+    <div><p>Commandes du mois</p><p class="font-titre text-4xl font-bold">{{ number_format($monthOrders, 0, ',', "\u{00A0}") }}</p></div>
+</section>
+<div class="mt-10 grid gap-12 xl:grid-cols-2">
+    <section><h2 class="text-2xl">Abonnements sur 12 mois</h2><x-chart.columns :points="$revenue" label="Abonnements encaissés par mois" money/></section>
+    <section><h2 class="text-2xl">À relancer</h2><p class="text-cendre">Fin d'abonnement proche ou dépassée depuis moins de 15 jours.</p>
+        <ul class="mt-2 divide-y divide-trait border-y-2 border-charbon">@forelse($expiring as $restaurant)<li class="flex justify-between gap-3 py-3"><span><strong>{{ $restaurant->name }}</strong><span class="block text-sm text-cendre">{{ $restaurant->phone ?: $restaurant->user?->email }}</span></span><span class="text-right font-semibold {{ $restaurant->subscription_expires_at->isPast() ? 'text-piment' : '' }}">{{ $restaurant->subscription_expires_at->isPast() ? 'Terminé le' : 'Finit le' }} {{ $restaurant->subscription_expires_at->format('d/m') }}</span></li>@empty<li class="py-3 text-cendre">Personne à relancer.</li>@endforelse</ul></section>
 </div>
-
-<div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-
-    {{-- Restaurants récents --}}
-    <div class="lg:col-span-2 bg-blue-950/50 border border-blue-900 rounded-2xl overflow-hidden">
-        <div class="px-6 py-4 border-b border-blue-900 flex items-center justify-between">
-            <h3 class="font-bold text-white text-sm"
-                style="font-family:'Plus Jakarta Sans',sans-serif">
-                Restaurants récents
-            </h3>
-            <a href="{{ route('admin.restaurants.index') }}"
-               class="text-xs text-blue-400 hover:text-blue-300">Voir tout →</a>
-        </div>
-        @foreach($recentRestaurants as $restaurant)
-        <div class="px-6 py-4 border-b border-blue-900/50 flex items-center justify-between">
-            <div class="flex items-center gap-3">
-                <div class="w-9 h-9 bg-blue-900 rounded-xl flex items-center justify-center flex-shrink-0">
-                    <x-heroicon-o-building-storefront class="w-4 h-4 text-blue-400"/>
-                </div>
-                <div>
-                    <div class="text-sm font-semibold text-white">{{ $restaurant->name }}</div>
-                    <div class="text-xs text-blue-500">
-                        {{ $restaurant->user?->email }} •
-                        Plan {{ $restaurant->plan?->name ?? 'Aucun' }}
-                    </div>
-                </div>
-            </div>
-            <span class="flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold
-                {{ $restaurant->hasActiveSubscription()
-                    ? 'bg-green-900/50 text-green-400'
-                    : 'bg-red-900/50 text-red-400' }}">
-                <span class="w-1.5 h-1.5 rounded-full
-                    {{ $restaurant->hasActiveSubscription() ? 'bg-green-400' : 'bg-red-400' }}">
-                </span>
-                {{ $restaurant->hasActiveSubscription() ? 'Actif' : 'Expiré' }}
-            </span>
-        </div>
-        @endforeach
-    </div>
-
-    {{-- Répartition par plan --}}
-    <div class="bg-blue-950/50 border border-blue-900 rounded-2xl p-6">
-        <h3 class="font-bold text-white text-sm mb-4"
-            style="font-family:'Plus Jakarta Sans',sans-serif">
-            Répartition par plan
-        </h3>
-        @foreach($planStats as $plan)
-        <div class="mb-4">
-            <div class="flex items-center justify-between mb-1.5">
-                <span class="text-sm text-blue-300 font-medium">{{ $plan->name }}</span>
-                <span class="text-sm font-bold text-white">{{ $plan->restaurants_count }}</span>
-            </div>
-            @php
-                $percent = $totalRestaurants > 0
-                    ? ($plan->restaurants_count / $totalRestaurants) * 100 : 0;
-            @endphp
-            <div class="w-full bg-blue-900 rounded-full h-2">
-                <div class="bg-blue-500 h-2 rounded-full transition-all"
-                     style="width: {{ $percent }}%"></div>
-            </div>
-        </div>
-        @endforeach
-
-        <div class="mt-6 pt-4 border-t border-blue-900">
-            <div class="flex justify-between text-sm">
-                <span class="text-blue-400">Revenus total</span>
-                <span class="font-bold text-white">
-                    {{ number_format($totalRevenue, 0, ',', ' ') }} F
-                </span>
-            </div>
-        </div>
-    </div>
-</div>
-
+<section class="mt-12"><h2 class="text-2xl">Forfaits</h2>
+    @foreach($plans as $plan)<div class="flex flex-wrap items-center justify-between gap-3 border-b border-trait py-4"><p><strong class="font-titre text-xl">{{ $plan->name }}</strong>, <x-money :amount="$plan->price_monthly"/> par mois, {{ $plan->max_tables }} tables, {{ $plan->max_menus }} {{ $plan->max_menus > 1 ? 'menus' : 'menu' }}. {{ $plan->restaurants_count }} {{ $plan->restaurants_count > 1 ? 'restaurants' : 'restaurant' }}</p>
+        @can('platform.manage')<button type="button" class="btn-trait btn-petit" data-ouvrir="forfait-{{ $plan->id }}">Modifier</button>
+        <x-sheet :id="'forfait-'.$plan->id" :title="'Forfait '.$plan->name"><form method="POST" action="{{ route('admin.plans.update', $plan) }}" class="space-y-4">@csrf @method('PUT')<x-field name="price_monthly" :id="'fp-'.$plan->id" label="Prix par mois (FCFA)" type="number" min="0" :value="$plan->price_monthly" required/><x-field name="max_tables" :id="'ft-'.$plan->id" label="Tables" type="number" min="1" :value="$plan->max_tables" required/><x-field name="max_menus" :id="'fm-'.$plan->id" label="Menus actifs" type="number" min="1" :value="$plan->max_menus" required/><button class="btn-principal w-full">Enregistrer</button></form></x-sheet>@endcan</div>@endforeach
+</section>
 @endsection

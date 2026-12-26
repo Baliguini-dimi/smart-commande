@@ -2,100 +2,72 @@
 
 namespace App\Http\Controllers\Gerant;
 
+use App\Enums\OrderStatus;
+use App\Enums\Role;
 use App\Http\Controllers\Controller;
-use App\Models\Order;
-use App\Models\RestaurantTable;
-use App\Services\OrderService;
-use Illuminate\Support\Facades\DB;
+use App\Models\ActivityLog;
+use App\Models\Dish;
+use App\Services\StatsService;
+use Carbon\CarbonImmutable;
+use Illuminate\Http\Request;
 
 class DashboardController extends Controller
 {
-    public function __construct(private OrderService $orderService) {}
+    private const PERIODS = [7 => '7 jours', 30 => '30 jours', 90 => '3 mois', 365 => '12 mois'];
 
-    public function index()
+    public function __construct(private StatsService $stats) {}
+
+    /** Everyone lands on the screen of their own job. */
+    public function index(Request $request)
     {
-        $restaurant = auth()->user()->restaurant;
-
-        if (!$restaurant) {
-            return redirect()->route('gerant.restaurant.edit')
-                   ->with('info', 'Configurez d\'abord votre restaurant.');
-        }
-
-        $stats = $this->orderService->getDashboardStats($restaurant);
-
-        $totalTables  = RestaurantTable::where('restaurant_id', $restaurant->id)->count();
-        $activeTables = RestaurantTable::where('restaurant_id', $restaurant->id)
-                                       ->where('is_active', true)->count();
-
-        $recentOrders = Order::where('restaurant_id', $restaurant->id)
-            ->whereIn('status', ['pending', 'preparing', 'ready'])
-            ->with(['orderItems.dish', 'restaurantTable'])
-            ->latest()
-            ->take(10)
-            ->get();
-
-        $topDishes          = $this->orderService->getTopDishes($restaurant);
-        $pendingOrdersCount = $stats['pending_count'];
-
-        return view('gerant.dashboard', compact(
-            'restaurant', 'stats', 'totalTables', 'activeTables',
-            'recentOrders', 'topDishes', 'pendingOrdersCount'
-        ));
+        return match ($request->user()->role) {
+            Role::Kitchen => redirect()->route('gerant.kitchen'),
+            Role::Cashier => redirect()->route('gerant.cash'),
+            Role::Waiter => redirect()->route('gerant.orders.index'),
+            default => $this->overview($request),
+        };
     }
 
-    public function analytics()
+    public function analytics(Request $request)
     {
-        $restaurant = auth()->user()->restaurant;
+        $days = (int) $request->query('jours', 30);
+        $days = isset(self::PERIODS[$days]) ? $days : 30;
 
-        if (!$restaurant) {
-            return redirect()->route('gerant.restaurant.edit');
-        }
+        return view('gerant.analytics', [
+            'periods' => self::PERIODS,
+            'report' => $this->stats->report($request->user()->restaurant, $days),
+        ]);
+    }
 
-        $monthOrders = Order::where('restaurant_id', $restaurant->id)
-            ->whereMonth('created_at', now()->month)
-            ->whereYear('created_at', now()->year)
-            ->count();
+    public function activity(Request $request)
+    {
+        return view('gerant.activity', [
+            'logs' => ActivityLog::where('restaurant_id', $request->user()->restaurant_id)->latest('id')->simplePaginate(30),
+        ]);
+    }
 
-        $monthSales = Order::where('restaurant_id', $restaurant->id)
-            ->whereMonth('created_at', now()->month)
-            ->whereYear('created_at', now()->year)
-            ->where('payment_status', 'paid')
-            ->sum('total_amount');
+    private function overview(Request $request)
+    {
+        $restaurant = $request->user()->restaurant;
+        $now = CarbonImmutable::now();
+        $today = CarbonImmutable::today();
 
-        $totalOrders = Order::where('restaurant_id', $restaurant->id)->count();
-
-        $activeTables = RestaurantTable::where('restaurant_id', $restaurant->id)
-            ->where('is_active', true)->count();
-
-        $weeklyData = DB::table('orders')
-            ->where('restaurant_id', $restaurant->id)
-            ->where('created_at', '>=', now()->subDays(7))
-            ->selectRaw('DATE(created_at) as date, SUM(total_amount) as total')
-            ->groupBy('date')
-            ->orderBy('date')
-            ->get();
-
-        $topDishes = DB::table('order_items')
-            ->join('orders', 'order_items.order_id', '=', 'orders.id')
-            ->join('dishes', 'order_items.dish_id', '=', 'dishes.id')
-            ->where('orders.restaurant_id', $restaurant->id)
-            ->whereMonth('orders.created_at', now()->month)
-            ->selectRaw('dishes.name as dish_name, SUM(order_items.quantity) as total_quantity')
-            ->groupBy('dishes.id', 'dishes.name')
-            ->orderByDesc('total_quantity')
-            ->take(5)
-            ->get();
-
-        $statusCounts = Order::where('restaurant_id', $restaurant->id)
-            ->whereMonth('created_at', now()->month)
-            ->selectRaw('status, COUNT(*) as count')
-            ->groupBy('status')
-            ->pluck('count', 'status')
-            ->toArray();
-
-        return view('gerant.analytics', compact(
-            'monthOrders', 'monthSales', 'totalOrders',
-            'activeTables', 'weeklyData', 'topDishes', 'statusCounts'
-        ));
+        return view('gerant.dashboard', [
+            'restaurant' => $restaurant,
+            'today' => $this->stats->summary($restaurant, $today, $now),
+            'lastWeek' => $this->stats->summary($restaurant, $today->subWeek(), $now->subWeek()),
+            'hours' => $this->stats->byHour($restaurant, $today, $now),
+            'topDishes' => $this->stats->topDishes($restaurant, $today, $now),
+            'openOrders' => $restaurant->orders()->whereIn('status', OrderStatus::open())->oldest()->take(8)->get(),
+            'openCount' => $restaurant->orders()->whereIn('status', OrderStatus::open())->count(),
+            'unpaid' => $restaurant->orders()->where('status', 'served')->where('payment_status', 'pending')
+                ->selectRaw('COUNT(*) as count, COALESCE(SUM(total_amount), 0) as total')->toBase()->first(),
+            'cash' => $restaurant->openCashSession(),
+            'reservations' => $restaurant->reservations()->whereIn('status', ['pending', 'confirmed'])
+                ->where('reserved_at', '>=', $today)->orderBy('reserved_at')->take(4)->get(),
+            'soldOut' => Dish::where('is_available', false)
+                ->whereHas('category.menu', fn ($menu) => $menu->where('restaurant_id', $restaurant->id))
+                ->pluck('name'),
+        ]);
     }
 }

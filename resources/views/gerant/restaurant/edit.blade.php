@@ -1,126 +1,27 @@
-@extends('layouts.gerant')
-
-@section('title', 'Mon Restaurant')
-@section('page_title', 'Mon Restaurant')
-@section('page_subtitle', 'Configurez les informations de votre établissement')
-
+@extends('layouts.panel')
+@section('title', $restaurant ? 'Restaurant' : 'Créer mon restaurant')
+@section('actions')@if($restaurant?->hasActiveSubscription())<a class="btn-trait" href="{{ route('public.restaurant', $restaurant->slug) }}"><x-icon name="oeil" class="h-5 w-5"/>Voir la page publique</a>@endif @endsection
 @section('content')
-@use('Illuminate\Support\Facades\Storage')
-
-<div class="max-w-2xl mx-auto">
-    <div class="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
-
-        <div class="px-6 py-5 border-b border-gray-100 bg-blue-50 flex items-center gap-3">
-            <div class="w-10 h-10 bg-blue-100 rounded-xl flex items-center justify-center">
-                <x-heroicon-o-building-storefront class="w-5 h-5 text-blue-600"/>
-            </div>
-            <div>
-                <h2 class="font-bold text-gray-800"
-                    style="font-family:'Plus Jakarta Sans',sans-serif">
-                    {{ $restaurant ? 'Modifier mon restaurant' : 'Créer mon restaurant' }}
-                </h2>
-                <p class="text-xs text-gray-500">Ces informations seront visibles par vos clients</p>
-            </div>
-        </div>
-
-        <form method="POST" action="{{ route('gerant.restaurant.update') }}"
-              enctype="multipart/form-data" class="p-6">
-            @csrf @method('PUT')
-
-            @if($restaurant?->logo)
-            <div class="mb-5 flex items-center gap-4 p-4 bg-gray-50 rounded-xl">
-                <img src="{{ Storage::url($restaurant->logo) }}"
-                     alt="Logo" class="w-16 h-16 rounded-xl object-cover border border-gray-200">
-                <div>
-                    <div class="text-sm font-semibold text-gray-700">Logo actuel</div>
-                    <div class="text-xs text-gray-400">Choisissez un nouveau fichier pour le remplacer</div>
-                </div>
-            </div>
-            @endif
-
-            <div class="mb-5">
-                <label class="block text-sm font-semibold text-gray-700 mb-2">Logo du restaurant</label>
-                <div class="border-2 border-dashed border-gray-200 rounded-xl p-4 hover:border-blue-300 transition-colors">
-                    <input type="file" name="logo" accept="image/*"
-                        class="w-full text-sm text-gray-500
-                               file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0
-                               file:bg-blue-50 file:text-blue-700 file:font-semibold
-                               hover:file:bg-blue-100 cursor-pointer">
-                    <p class="text-xs text-gray-400 mt-2">JPG, PNG ou WEBP — Max 2 Mo</p>
-                </div>
-                @error('logo')
-                    <p class="text-red-500 text-xs mt-1">{{ $message }}</p>
-                @enderror
-            </div>
-
-            <div class="mb-5">
-                <label class="block text-sm font-semibold text-gray-700 mb-2">
-                    Nom du restaurant <span class="text-red-500">*</span>
-                </label>
-                <input type="text" name="name"
-                    value="{{ old('name', $restaurant?->name) }}"
-                    placeholder="Ex: Chez Kouamé, Maquis Le Wê..."
-                    class="w-full px-4 py-3 border border-gray-200 rounded-xl text-sm
-                           focus:outline-none focus:border-blue-400 focus:ring-1 focus:ring-blue-400">
-                @error('name')
-                    <p class="text-red-500 text-xs mt-1">{{ $message }}</p>
-                @enderror
-            </div>
-
-            <div class="mb-5">
-                <label class="block text-sm font-semibold text-gray-700 mb-2">Téléphone / WhatsApp</label>
-                <div class="relative">
-                    <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                        <x-heroicon-o-phone class="w-4 h-4 text-gray-400"/>
-                    </div>
-                    <input type="text" name="phone"
-                        value="{{ old('phone', $restaurant?->phone) }}"
-                        placeholder="+225 07 XX XX XX XX"
-                        class="w-full pl-10 pr-4 py-3 border border-gray-200 rounded-xl text-sm
-                               focus:outline-none focus:border-blue-400 focus:ring-1 focus:ring-blue-400">
-                </div>
-            </div>
-
-            <div class="mb-5">
-                <label class="block text-sm font-semibold text-gray-700 mb-2">Adresse</label>
-                <div class="relative">
-                    <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                        <x-heroicon-o-map-pin class="w-4 h-4 text-gray-400"/>
-                    </div>
-                    <input type="text" name="address"
-                        value="{{ old('address', $restaurant?->address) }}"
-                        placeholder="Ex: Cocody Riviera 2, Abidjan"
-                        class="w-full pl-10 pr-4 py-3 border border-gray-200 rounded-xl text-sm
-                               focus:outline-none focus:border-blue-400 focus:ring-1 focus:ring-blue-400">
-                </div>
-            </div>
-
-            <div class="mb-6">
-                <label class="block text-sm font-semibold text-gray-700 mb-2">Description courte</label>
-                <textarea name="description" rows="3"
-                    placeholder="Décrivez votre restaurant en quelques mots..."
-                    class="w-full px-4 py-3 border border-gray-200 rounded-xl text-sm
-                           focus:outline-none focus:border-blue-400 focus:ring-1 focus:ring-blue-400 resize-none">{{ old('description', $restaurant?->description) }}</textarea>
-                <p class="text-xs text-gray-400 mt-1">Max 1000 caractères</p>
-            </div>
-
-            <div class="flex gap-3">
-                @if($restaurant)
-                <a href="{{ route('gerant.dashboard') }}"
-                    class="flex-1 py-3 border border-gray-200 text-gray-600 rounded-xl
-                           text-sm font-semibold text-center hover:bg-gray-50 transition-colors">
-                    Annuler
-                </a>
-                @endif
-                <button type="submit"
-                    class="flex-1 bg-blue-600 text-white py-3 rounded-xl font-bold text-sm
-                           hover:bg-blue-700 transition-colors flex items-center justify-center gap-2">
-                    <x-heroicon-o-check-circle class="w-4 h-4"/>
-                    {{ $restaurant ? 'Enregistrer les modifications' : 'Créer mon restaurant' }}
-                </button>
-            </div>
-        </form>
-    </div>
-</div>
-
+<form method="POST" enctype="multipart/form-data" action="{{ route('gerant.restaurant.update') }}" class="grid max-w-4xl gap-5 md:grid-cols-2">@csrf @method('PUT')
+    <x-field name="name" label="Nom du restaurant" :value="$restaurant?->name" required maxlength="100"/>
+    <x-field name="phone" label="Téléphone" type="tel" :value="$restaurant?->phone" maxlength="20"/>
+    <x-field name="address" label="Adresse ou repère" :value="$restaurant?->address" maxlength="255"/>
+    <x-field name="city" label="Commune ou ville" :value="$restaurant?->city" maxlength="80"/>
+    <x-field name="opening_hours" label="Horaires" :value="$restaurant?->opening_hours" placeholder="Tous les jours, 11 h à 23 h" maxlength="150" class="md:col-span-2"/>
+    <x-field name="description" label="Présentation courte" type="textarea" rows="2" :value="$restaurant?->description" maxlength="300" class="md:col-span-2"/>
+    <x-field name="story" label="Histoire de la maison (facultatif)" type="textarea" rows="5" :value="$restaurant?->story" maxlength="3000" class="md:col-span-2"/>
+    <x-field name="cover" label="Grande photo d'accueil" type="file" accept="image/jpeg,image/png,image/webp" hint="5 Mo au plus"/>
+    <x-field name="logo" label="Logo" type="file" accept="image/jpeg,image/png,image/webp" hint="2 Mo au plus"/>
+    <fieldset class="md:col-span-2"><legend class="etiquette">Services</legend>
+        @foreach(array_filter(['is_taking_orders' => $restaurant ? 'Prendre des commandes en ce moment (décochez pour faire une pause)' : null, 'accepts_takeaway' => 'Commandes à emporter', 'accepts_delivery' => 'Livraison', 'accepts_reservations' => 'Réservations en ligne']) as $flag => $label)
+            <label class="flex min-h-[2.75rem] items-center gap-3"><input type="checkbox" name="{{ $flag }}" value="1" class="h-5 w-5 border-2 border-charbon text-bissap focus:ring-bissap" @checked(old($flag, $restaurant?->$flag))>{{ $label }}</label>
+        @endforeach
+    </fieldset>
+    <button class="btn-principal md:col-span-2 md:justify-self-start">{{ $restaurant ? 'Enregistrer' : 'Créer mon restaurant' }}</button>
+</form>
+@if($restaurant?->accepts_delivery)
+<section class="mt-12 max-w-4xl"><h2 class="text-2xl">Zones de livraison</h2>
+    <ul class="mt-2 divide-y divide-trait border-y-2 border-charbon">@forelse($zones as $zone)<li class="flex items-center justify-between py-2"><span>{{ $zone->name }}, <x-money :amount="$zone->fee" class="font-semibold"/></span><x-action :to="route('gerant.zones.destroy', $zone)" method="DELETE" confirm="Supprimer cette zone ?">Supprimer</x-action></li>@empty<li class="py-3 text-cendre">Ajoutez au moins une zone pour recevoir des livraisons.</li>@endforelse</ul>
+    <form method="POST" action="{{ route('gerant.zones.store') }}" class="mt-4 grid items-end gap-3 sm:grid-cols-[1fr_10rem_auto]">@csrf<x-field name="name" id="zone-nom" label="Zone" placeholder="Cocody" required maxlength="80"/><x-field name="fee" label="Frais (FCFA)" type="number" min="0" inputmode="numeric" required/><button class="btn-trait">Ajouter</button></form>
+</section>@endif
 @endsection

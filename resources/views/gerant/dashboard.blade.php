@@ -1,221 +1,67 @@
-@extends('layouts.gerant')
-
-@section('title', 'Tableau de bord')
-@section('page_title', 'Tableau de bord')
-@section('page_subtitle', 'Vue d\'ensemble de votre activité')
-
-@section('content')
-
-{{-- ═══ CARTES STATISTIQUES ═══ --}}
-<div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-
-    <div class="bg-white rounded-2xl p-5 border border-gray-100 shadow-sm">
-        <div class="flex items-center justify-between mb-3">
-            <span class="text-xs font-bold text-gray-400 uppercase tracking-wide">Commandes</span>
-            <div class="w-10 h-10 bg-blue-50 rounded-xl flex items-center justify-center">
-                <x-heroicon-o-clipboard-document-list class="w-5 h-5 text-blue-600"/>
-            </div>
-        </div>
-        <div class="text-2xl font-extrabold text-gray-900" style="font-family:'Plus Jakarta Sans',sans-serif">
-            {{ $stats['today_orders'] ?? 0 }}
-        </div>
-        <div class="text-xs text-gray-400 mt-1">Aujourd'hui</div>
-    </div>
-
-    <div class="bg-white rounded-2xl p-5 border border-gray-100 shadow-sm">
-        <div class="flex items-center justify-between mb-3">
-            <span class="text-xs font-bold text-gray-400 uppercase tracking-wide">Ventes</span>
-            <div class="w-10 h-10 bg-green-50 rounded-xl flex items-center justify-center">
-                <x-heroicon-o-banknotes class="w-5 h-5 text-green-600"/>
-            </div>
-        </div>
-        <div class="text-2xl font-extrabold text-gray-900" style="font-family:'Plus Jakarta Sans',sans-serif">
-            {{ number_format($stats['today_sales'] ?? 0, 0, ',', ' ') }} F
-        </div>
-        <div class="text-xs text-gray-400 mt-1">Aujourd'hui</div>
-    </div>
-
-    <div class="bg-white rounded-2xl p-5 border border-gray-100 shadow-sm">
-        <div class="flex items-center justify-between mb-3">
-            <span class="text-xs font-bold text-gray-400 uppercase tracking-wide">Tables</span>
-            <div class="w-10 h-10 bg-amber-50 rounded-xl flex items-center justify-center">
-                <x-heroicon-o-squares-2x2 class="w-5 h-5 text-amber-600"/>
-            </div>
-        </div>
-        <div class="text-2xl font-extrabold text-gray-900" style="font-family:'Plus Jakarta Sans',sans-serif">
-            {{ $activeTables ?? 0 }}/{{ $totalTables ?? 0 }}
-        </div>
-        <div class="text-xs text-gray-400 mt-1">Tables configurées</div>
-    </div>
-
-    <div class="bg-white rounded-2xl p-5 border border-gray-100 shadow-sm">
-        <div class="flex items-center justify-between mb-3">
-            <span class="text-xs font-bold text-gray-400 uppercase tracking-wide">En attente</span>
-            <div class="w-10 h-10 bg-red-50 rounded-xl flex items-center justify-center">
-                <x-heroicon-o-clock class="w-5 h-5 text-red-500"/>
-            </div>
-        </div>
-        <div class="text-2xl font-extrabold {{ ($stats['pending_count'] ?? 0) > 0 ? 'text-red-500' : 'text-gray-900' }}"
-            style="font-family:'Plus Jakarta Sans',sans-serif">
-            {{ $stats['pending_count'] ?? 0 }}
-        </div>
-        <div class="text-xs text-gray-400 mt-1">À traiter maintenant</div>
-    </div>
-</div>
-
-{{-- ═══ COMMANDES + SIDEBAR DROITE ═══ --}}
-<div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-
-    {{-- Commandes en direct --}}
-    <div class="lg:col-span-2 bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
-        <div class="px-6 py-4 border-b border-gray-100 flex items-center justify-between">
-            <div class="flex items-center gap-2">
-                <span class="w-2 h-2 bg-red-500 rounded-full animate-pulse"></span>
-                <h2 class="font-bold text-gray-800" style="font-family:'Plus Jakarta Sans',sans-serif">
-                    Commandes en direct
-                </h2>
-            </div>
-            <a href="{{ route('gerant.orders.index') }}"
-               class="text-sm text-blue-600 font-semibold hover:underline flex items-center gap-1">
-                Voir tout
-                <x-heroicon-o-arrow-right class="w-4 h-4"/>
-            </a>
-        </div>
-
-        <div id="orders-container">
-            @forelse($recentOrders ?? [] as $order)
-            <div class="px-6 py-4 border-b border-gray-50 flex items-center justify-between hover:bg-gray-50 transition-colors">
-                <div class="flex items-center gap-4">
-                    <div class="w-12 h-12 bg-blue-50 rounded-xl flex flex-col items-center justify-center flex-shrink-0">
-                        <span class="text-xs text-blue-400 font-medium leading-none">Table</span>
-                        <span class="text-lg font-extrabold text-blue-700 leading-none"
-                              style="font-family:'Plus Jakarta Sans',sans-serif">
-                            {{ $order->restaurantTable->number }}
-                        </span>
-                    </div>
-                    <div>
-                        <div class="text-sm font-semibold text-gray-800">
-                            {{ $order->orderItems->count() }} article(s)
-                        </div>
-                        <div class="text-xs text-gray-400 mt-0.5">
-                            {{ $order->orderItems->take(2)->map(fn($i) => $i->dish->name)->join(', ') }}
-                            @if($order->orderItems->count() > 2) ... @endif
-                        </div>
-                        @if($order->client_note)
-                        <div class="text-xs text-amber-600 mt-1 flex items-center gap-1">
-                            <x-heroicon-o-chat-bubble-left class="w-3 h-3"/>
-                            {{ $order->client_note }}
-                        </div>
-                        @endif
-                    </div>
-                </div>
-
-                <div class="flex flex-col items-end gap-2 flex-shrink-0">
-                    <div class="font-bold text-gray-900 text-sm">
-                        {{ number_format($order->total_amount, 0, ',', ' ') }} F
-                    </div>
-                    @php
-                        $statusConfig = [
-                            'pending'   => ['label' => 'En attente',     'class' => 'bg-amber-100 text-amber-700'],
-                            'preparing' => ['label' => 'En préparation', 'class' => 'bg-blue-100 text-blue-700'],
-                            'ready'     => ['label' => 'Prêt',           'class' => 'bg-green-100 text-green-700'],
-                            'served'    => ['label' => 'Servi',          'class' => 'bg-gray-100 text-gray-500'],
-                        ];
-                        $s = $statusConfig[$order->status] ?? $statusConfig['pending'];
-                    @endphp
-                    <span class="text-xs font-bold px-3 py-1 rounded-full {{ $s['class'] }}">
-                        {{ $s['label'] }}
-                    </span>
-                    <span class="text-xs text-gray-300">
-                        {{ $order->created_at->diffForHumans() }}
-                    </span>
-                </div>
-            </div>
-            @empty
-            <div class="px-6 py-12 text-center">
-                <div class="w-16 h-16 bg-gray-100 rounded-2xl flex items-center justify-center mx-auto mb-4">
-                    <x-heroicon-o-clipboard-document-list class="w-8 h-8 text-gray-400"/>
-                </div>
-                <p class="text-gray-500 text-sm font-medium">Aucune commande pour l'instant</p>
-                <p class="text-gray-400 text-xs mt-1">Les commandes apparaîtront ici en temps réel</p>
-            </div>
-            @endforelse
-        </div>
-    </div>
-
-    {{-- Colonne droite --}}
-    <div class="flex flex-col gap-4">
-
-        {{-- Top plats --}}
-        <div class="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
-            <div class="px-5 py-4 border-b border-gray-100 flex items-center gap-2">
-                <x-heroicon-o-trophy class="w-4 h-4 text-amber-500"/>
-                <h2 class="font-bold text-gray-800 text-sm" style="font-family:'Plus Jakarta Sans',sans-serif">
-                    Top plats du jour
-                </h2>
-            </div>
-            <div class="p-5">
-                @forelse($topDishes ?? [] as $index => $dish)
-                <div class="flex items-center gap-3 mb-3">
-                    <span class="w-6 h-6 rounded-full bg-blue-100 text-blue-700 text-xs font-bold
-                                 flex items-center justify-center flex-shrink-0">
-                        {{ $index + 1 }}
-                    </span>
-                    <div class="flex-1 min-w-0">
-                        <div class="text-sm font-semibold text-gray-800 truncate">{{ $dish->dish_name }}</div>
-                        <div class="text-xs text-gray-400">{{ $dish->total_quantity }} commandé(s)</div>
-                    </div>
-                </div>
-                @empty
-                <div class="text-center py-4">
-                    <x-heroicon-o-chart-bar class="w-8 h-8 text-gray-300 mx-auto mb-2"/>
-                    <p class="text-xs text-gray-400">Données disponibles après les premières commandes</p>
-                </div>
-                @endforelse
-            </div>
-        </div>
-
-        {{-- Accès rapides --}}
-        <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
-            <div class="flex items-center gap-2 mb-4">
-                <x-heroicon-o-bolt class="w-4 h-4 text-blue-600"/>
-                <h2 class="font-bold text-gray-800 text-sm" style="font-family:'Plus Jakarta Sans',sans-serif">
-                    Accès rapides
-                </h2>
-            </div>
-            <div class="grid grid-cols-2 gap-2">
-                <a href="{{ route('gerant.menus.index') }}"
-                   class="flex flex-col items-center gap-2 p-3 bg-blue-50 rounded-xl hover:bg-blue-100 transition-colors group">
-                    <x-heroicon-o-document-text class="w-6 h-6 text-blue-600 group-hover:scale-110 transition-transform"/>
-                    <span class="text-xs font-semibold text-blue-700 text-center">Gérer menus</span>
-                </a>
-                <a href="{{ route('gerant.tables.index') }}"
-                   class="flex flex-col items-center gap-2 p-3 bg-amber-50 rounded-xl hover:bg-amber-100 transition-colors group">
-                    <x-heroicon-o-squares-2x2 class="w-6 h-6 text-amber-600 group-hover:scale-110 transition-transform"/>
-                    <span class="text-xs font-semibold text-amber-700 text-center">Mes tables</span>
-                </a>
-                <a href="{{ route('gerant.orders.index') }}"
-                   class="flex flex-col items-center gap-2 p-3 bg-green-50 rounded-xl hover:bg-green-100 transition-colors group">
-                    <x-heroicon-o-clipboard-document-list class="w-6 h-6 text-green-600 group-hover:scale-110 transition-transform"/>
-                    <span class="text-xs font-semibold text-green-700 text-center">Commandes</span>
-                </a>
-                <a href="{{ route('gerant.analytics') }}"
-                   class="flex flex-col items-center gap-2 p-3 bg-purple-50 rounded-xl hover:bg-purple-100 transition-colors group">
-                    <x-heroicon-o-arrow-trending-up class="w-6 h-6 text-purple-600 group-hover:scale-110 transition-transform"/>
-                    <span class="text-xs font-semibold text-purple-700 text-center">Statistiques</span>
-                </a>
-            </div>
-        </div>
-    </div>
-</div>
-
+@extends('layouts.panel')
+@section('title', "Aujourd'hui")
+@section('actions')
+    <a class="btn-principal" href="{{ route('gerant.orders.create') }}"><x-icon name="plus" class="h-5 w-5"/>Nouvelle commande</a>
 @endsection
 
-@push('scripts')
-<script>
-    // Rafraîchissement automatique toutes les 10 secondes
-    setInterval(function() {
-        // Sera complété au module commandes
-    }, 10000);
-</script>
-@endpush
+@section('content')
+<div id="journee" x-data="live(30)" data-dernier="{{ $openOrders->max('id') ?? 0 }}">
+    <section class="grid gap-6 bg-bissap p-5 text-blanc sm:grid-cols-[1.6fr_1fr_1fr] md:p-7" aria-label="Chiffres du jour">
+        <div>
+            <p>Encaissé depuis ce matin</p>
+            <p class="font-titre text-5xl font-bold md:text-6xl"><x-money :amount="$today['sales']"/></p>
+            @php $change = App\Services\StatsService::change($today['sales'], $lastWeek['sales']); @endphp
+            <p class="mt-1">{{ $change === null ? 'Pas de vente à comparer la semaine dernière' : ($change >= 0 ? '+' : '−').abs($change).' % par rapport à '.now()->locale('fr')->isoFormat('dddd').' dernier, même heure' }}</p>
+        </div>
+        <div><p>Commandes payées</p><p class="font-titre text-4xl font-bold">{{ $today['orders'] }}</p></div>
+        <div><p>Panier moyen</p><p class="font-titre text-4xl font-bold"><x-money :amount="$today['basket']"/></p></div>
+    </section>
+
+    <div class="mt-8 grid gap-10 xl:grid-cols-[1.5fr_1fr]">
+        <div class="space-y-10">
+            <section>
+                <div class="flex items-baseline justify-between"><h2 class="text-2xl">En cours ({{ $openCount }})</h2><a class="py-2 font-semibold text-bissap underline" href="{{ route('gerant.orders.index') }}">Toutes les commandes</a></div>
+                @if($openOrders->isEmpty())
+                    <x-empty class="mt-3">Aucune commande en cours. Les nouvelles s'affichent ici toutes seules.</x-empty>
+                @else
+                    <ul class="mt-2 divide-y divide-trait border-y-2 border-charbon">
+                        @foreach($openOrders as $order)
+                            <li class="flex items-center justify-between gap-3 py-3">
+                                <span><strong>#{{ $order->id }}</strong> {{ $order->destination() }}<span class="block text-sm text-cendre">Depuis {{ (int) $order->created_at->diffInMinutes() }} min</span></span>
+                                <span class="flex flex-wrap items-center justify-end gap-3"><x-money :amount="$order->total_amount" class="font-semibold"/><span class="etat etat-{{ $order->status }}">{{ $order->statusLabel() }}</span></span>
+                            </li>
+                        @endforeach
+                    </ul>
+                @endif
+            </section>
+            <section>
+                <h2 class="text-2xl">Commandes par heure</h2>
+                @if($hours->isEmpty())<x-empty icon="horloge" class="mt-3">Le graphique commence à la première commande du jour.</x-empty>@else<x-chart.columns :points="$hours" label="Commandes par heure aujourd'hui"/>@endif
+            </section>
+        </div>
+        <div class="space-y-8">
+            <section class="border-l-4 {{ $cash ? 'border-feuille' : 'border-banane' }} pl-4">
+                <h2 class="text-2xl">Caisse</h2>
+                @if($cash)<p>Ouverte à {{ $cash->opened_at->format('H:i') }}, <strong><x-money :amount="$cash->currentAmount()"/></strong> en espèces.</p>
+                @else<p>La caisse est fermée : impossible d'encaisser.</p>@endif
+                @if($unpaid->count)<p class="mt-1 font-semibold text-piment">{{ $unpaid->count }} {{ $unpaid->count > 1 ? 'commandes servies non payées' : 'commande servie non payée' }}, <x-money :amount="$unpaid->total"/></p>@endif
+                <a class="inline-block py-2 font-semibold text-bissap underline" href="{{ route('gerant.cash') }}">Aller à la caisse</a>
+            </section>
+            <section>
+                <h2 class="text-2xl">Plats les plus demandés</h2>
+                @if($topDishes->isEmpty())<p class="mt-2 text-cendre">Rien de vendu pour l'instant.</p>@else<x-chart.bars :points="$topDishes->map(fn ($dish) => Arr::only($dish, ['label', 'value']))" class="mt-3"/>@endif
+            </section>
+            <section>
+                <h2 class="text-2xl">Ruptures</h2>
+                <p class="mt-1">{{ $soldOut->isEmpty() ? 'Tous les plats sont disponibles.' : $soldOut->join(', ', ' et ') }}</p>
+            </section>
+            <section>
+                <h2 class="text-2xl">Prochaines réservations</h2>
+                @forelse($reservations as $reservation)
+                    <p class="flex justify-between border-b border-trait py-2"><span>{{ $reservation->name }}, {{ $reservation->guests }} pers.</span><span class="font-semibold">{{ $reservation->reserved_at->isToday() ? $reservation->reserved_at->format('H:i') : $reservation->reserved_at->format('d/m à H:i') }}</span></p>
+                @empty<p class="mt-1 text-cendre">Aucune réservation à venir.</p>@endforelse
+            </section>
+        </div>
+    </div>
+</div>
+@endsection

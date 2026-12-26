@@ -1,3 +1,93 @@
+@import '@fontsource/barlow/latin-400.css';
+@import '@fontsource/barlow/latin-600.css';
+@import '@fontsource/barlow/latin-700.css';
+@import '@fontsource-variable/ojuju/index.css';
+@import './tokens.css';
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+@layer base {
+    [x-cloak] { display: none !important; }
+    html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+    body { @apply bg-blanc font-texte text-charbon antialiased; }
+    h1, h2, h3 { @apply font-titre font-bold leading-tight; text-wrap: balance; }
+    :focus-visible { outline: 3px solid rgb(var(--banane)); outline-offset: 2px; box-shadow: 0 0 0 2px rgb(var(--charbon)); }
+    ::selection { background: rgb(var(--banane)); color: rgb(var(--charbon)); }
+    input, select, textarea { font-size: 1rem; }
+}
+
+@layer components {
+    .btn { @apply inline-flex min-h-[2.75rem] items-center justify-center gap-2 rounded px-5 py-2 text-base font-semibold transition-colors duration-200 disabled:cursor-not-allowed disabled:opacity-50; }
+    .btn-principal { @apply btn bg-bissap text-blanc hover:bg-bissap-fonce; }
+    .btn-banane { @apply btn bg-banane text-charbon hover:bg-charbon hover:text-banane; }
+    .btn-trait { @apply btn border-2 border-charbon bg-transparent text-charbon hover:bg-charbon hover:text-blanc; }
+    .btn-discret { @apply btn px-3 text-bissap hover:bg-brume; }
+    .btn-petit { @apply min-h-[2.5rem] px-3 py-1 text-sm; }
+
+    .champ { @apply block w-full rounded border-2 border-cendre bg-blanc px-3 py-2.5 text-charbon placeholder:text-cendre focus:border-bissap focus:ring-0; }
+    .etiquette { @apply mb-1 block text-sm font-semibold; }
+    .erreur { @apply mt-1 text-sm font-semibold text-piment; }
+
+    /* The curved stroke of the logo closes every main title. */
+    .titre-section { @apply relative inline-block pb-5 text-4xl md:text-5xl; }
+    .titre-section::after {
+        content: ''; position: absolute; left: 0; bottom: 0; width: 7rem; height: 0.8rem;
+        background: rgb(var(--banane));
+        -webkit-mask: url('/brand/trait.svg') no-repeat left center / 100% 100%;
+        mask: url('/brand/trait.svg') no-repeat left center / 100% 100%;
+    }
+
+    .filtre { @apply min-h-[2.75rem] shrink-0 rounded border-2 border-charbon px-4 font-semibold; }
+    .filtre[aria-pressed="true"], .filtre[aria-current="true"] { @apply bg-charbon text-blanc; }
+    .cadre { @apply mx-auto w-full max-w-6xl px-4 md:px-8; }
+    .bloc { @apply rounded border border-trait bg-blanc; }
+    .ligne-prix { @apply flex items-baseline gap-2; }
+    .ligne-prix > i { @apply flex-1 border-b-2 border-dotted border-trait; }
+    .rangee { @apply flex snap-x snap-mandatory gap-4 overflow-x-auto pb-4; scrollbar-width: thin; }
+    .rangee > * { @apply shrink-0 snap-start; }
+
+    select.champ { @apply pr-10; }
+    .etat { @apply inline-flex items-center rounded px-2 py-0.5 text-sm font-semibold; }
+    .etat-pending { @apply bg-banane text-charbon; }
+    .etat-preparing { @apply bg-charbon text-banane; }
+    .etat-ready { @apply bg-feuille text-blanc; }
+    .etat-served { @apply bg-brume text-cendre; }
+    .etat-cancelled { @apply bg-blanc text-piment ring-1 ring-piment; }
+
+    .tableau { @apply w-full text-left; }
+    .tableau th { @apply border-b-2 border-charbon px-3 py-2 text-sm font-semibold; }
+    .tableau td { @apply border-b border-trait px-3 py-3 align-top; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
+
+@media print { .sans-impression { display: none !important; } }
+
+/* Header of public pages: transparent over the photo, then smaller and solid. */
+.entete { padding-block: 1.1rem; transition: padding var(--duree) var(--courbe), background-color var(--duree); }
+.entete-logo { height: 4.5rem; width: auto; transition: height var(--duree) var(--courbe); }
+.entete.est-reduit { padding-block: 0.35rem; background: rgb(var(--charbon)); }
+.entete.est-reduit .entete-logo { height: 2.75rem; }
+@media (max-width: 767px) { .entete-logo { height: 3.25rem; } }
+
+/* Dark veil that keeps white text readable on any photo. */
+.voile { position: relative; isolation: isolate; background: rgb(var(--charbon)); }
+.voile > img:first-child { position: absolute; inset: 0; z-index: -2; height: 100%; width: 100%; object-fit: cover; }
+.voile::before { content: ''; position: absolute; inset: 0; z-index: -1; background: rgb(var(--charbon) / 0.68); }
+
+/* Photos lift slightly inside their frame. */
+.photo { overflow: hidden; background: rgb(var(--brume)); }
+.photo img { height: 100%; width: 100%; object-fit: cover; transition: transform 0.7s var(--courbe); }
+@media (hover: hover) { a:hover .photo img, .photo:hover img, button:hover .photo img { transform: scale(1.05); } }
+
+/* Sheet from the bottom on phones, centred window on larger screens. */
+.feuille { position: fixed; inset: auto 0 0; margin: 0; width: 100%; max-width: none; max-height: 92svh; overflow-y: auto; padding: 0; background: rgb(var(--blanc)); color: rgb(var(--charbon)); }
+.feuille::backdrop { background: rgb(var(--charbon) / 0.72); }
+.feuille[open] { animation: monter 0.28s var(--courbe); }
+@media (min-width: 768px) { .feuille { inset: 0; margin: auto; width: 32rem; height: fit-content; } }
+@keyframes monter { from { transform: translateY(2.5rem); opacity: 0; } }

@@ -2,84 +2,107 @@
 
 namespace App\Services;
 
+use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\PendingRequest;
+use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
-use Illuminate\Support\Str;
+use Illuminate\Support\Facades\Log;
 
 class CinetPayService
 {
-    private string $apiKey;
-    private string $siteId;
-    private string $baseUrl;
+    public const CURRENCY = 'XOF';
 
-    public function __construct()
+    private const BASE_URL = 'https://api-checkout.cinetpay.com/v2';
+
+    public function isConfigured(): bool
     {
-        $this->apiKey  = config('services.cinetpay.api_key');
-        $this->siteId  = config('services.cinetpay.site_id');
-        $this->baseUrl = config('services.cinetpay.mode') === 'sandbox'
-            ? 'https://api-checkout.cinetpay.com/v2'
-            : 'https://api-checkout.cinetpay.com/v2';
+        return filled(config('services.cinetpay.api_key')) && filled(config('services.cinetpay.site_id'));
     }
 
-    // ── Initier un paiement ───────────────────────────
+    /**
+     * @return array{success: bool, payment_url?: string, message?: string}
+     */
     public function initiatePayment(
-        float  $amount,
-        string $orderId,
+        string $transactionId,
+        int $amount,
         string $description,
         string $returnUrl,
         string $notifyUrl,
-        string $currency = 'XOF'
     ): array {
-        $transactionId = 'SC-' . strtoupper(Str::random(10));
+        $unavailable = ['success' => false, 'message' => 'Le paiement mobile est indisponible pour le moment.'];
 
-        $response = Http::post($this->baseUrl . '/payment', [
-            'apikey'              => $this->apiKey,
-            'site_id'             => $this->siteId,
-            'transaction_id'      => $transactionId,
-            'amount'              => (int) $amount,
-            'currency'            => $currency,
-            'description'         => $description,
-            'return_url'          => $returnUrl,
-            'notify_url'          => $notifyUrl,
-            'channels'            => 'MOBILE_MONEY',
-            'metadata'            => json_encode(['order_id' => $orderId]),
-            'lang'                => 'FR',
+        if (! $this->isConfigured()) {
+            return $unavailable;
+        }
+
+        $response = $this->post('/payment', [
+            'transaction_id' => $transactionId,
+            'amount' => $amount,
+            'currency' => self::CURRENCY,
+            'description' => $description,
+            'return_url' => $returnUrl,
+            'notify_url' => $notifyUrl,
+            'channels' => 'MOBILE_MONEY',
+            'lang' => 'FR',
         ]);
 
-        if ($response->successful() && $response->json('code') === '201') {
-            return [
-                'success'        => true,
-                'payment_url'    => $response->json('data.payment_url'),
-                'transaction_id' => $transactionId,
-            ];
+        if ($response?->successful()
+            && (string) $response->json('code') === '201'
+            && filled($response->json('data.payment_url'))) {
+            return ['success' => true, 'payment_url' => $response->json('data.payment_url')];
+        }
+
+        Log::warning('CinetPay refused to open a payment', [
+            'transaction_id' => $transactionId,
+            'http_status' => $response?->status(),
+            'code' => $response?->json('code'),
+        ]);
+
+        return $unavailable;
+    }
+
+    /**
+     * Asks CinetPay for the real state of a transaction.
+     * Returns null when no reliable answer is available: the caller must change nothing.
+     *
+     * @return array{status: string, amount: int, currency: string}|null
+     */
+    public function verifyPayment(string $transactionId): ?array
+    {
+        if (! $this->isConfigured()) {
+            return null;
+        }
+
+        $response = $this->post('/payment/check', ['transaction_id' => $transactionId]);
+        $data = $response?->json('data');
+
+        if (! $response?->successful() || ! is_array($data) || empty($data['status'])) {
+            return null;
         }
 
         return [
-            'success' => false,
-            'message' => $response->json('message') ?? 'Erreur de paiement',
+            'status' => (string) $data['status'],
+            'amount' => (int) ($data['amount'] ?? 0),
+            'currency' => (string) ($data['currency'] ?? ''),
         ];
     }
 
-    // ── Vérifier le statut d'un paiement ─────────────
-    public function verifyPayment(string $transactionId): array
+    private function post(string $path, array $payload): ?Response
     {
-        $response = Http::post($this->baseUrl . '/payment/check', [
-            'apikey'         => $this->apiKey,
-            'site_id'        => $this->siteId,
-            'transaction_id' => $transactionId,
-        ]);
+        try {
+            return $this->client()->post(self::BASE_URL.$path, $payload + [
+                'apikey' => config('services.cinetpay.api_key'),
+                'site_id' => config('services.cinetpay.site_id'),
+            ]);
+        } catch (ConnectionException) {
+            Log::warning('CinetPay is unreachable', ['path' => $path]);
 
-        if ($response->successful()) {
-            $data   = $response->json('data');
-            $status = $data['status'] ?? 'UNKNOWN';
-
-            return [
-                'success' => true,
-                'paid'    => $status === 'ACCEPTED',
-                'status'  => $status,
-                'data'    => $data,
-            ];
+            return null;
         }
+    }
 
-        return ['success' => false, 'paid' => false];
+    private function client(): PendingRequest
+    {
+        return Http::acceptJson()->connectTimeout(5)->timeout(15);
     }
 }

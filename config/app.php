@@ -13,7 +13,7 @@ return [
     |
     */
 
-    'name' => env('APP_NAME', 'Laravel'),
+    'name' => env('APP_NAME', 'Au Grin'),
 
     /*
     |--------------------------------------------------------------------------
@@ -65,6 +65,12 @@ return [
     |
     */
 
+    // Public demo: known passwords, only the actions of a normal service. See App\Http\Middleware\ProtectDemo.
+    'demo' => (bool) env('APP_DEMO', false),
+
+    // Address of the proxy in front of the application, or * when nothing else can reach it.
+    'trusted_proxies' => env('TRUSTED_PROXIES'),
+
     'timezone' => 'UTC',
 
     /*
@@ -78,7 +84,7 @@ return [
     |
     */
 
-    'locale' => env('APP_LOCALE', 'en'),
+    'locale' => 'fr',
 
     'fallback_locale' => env('APP_FALLBACK_LOCALE', 'en'),
 

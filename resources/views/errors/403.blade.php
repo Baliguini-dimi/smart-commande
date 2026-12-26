@@ -1,0 +1,1 @@
+@include('errors.page', ['title' => "Accès refusé", 'message' => ($exception->getMessage() && ! str_contains($exception->getMessage(), 'unauthorized')) ? $exception->getMessage() : "Votre compte ne permet pas d'ouvrir cette page."])

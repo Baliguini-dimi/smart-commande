@@ -4,43 +4,34 @@ namespace App\Http\Controllers\Gerant;
 
 use App\Http\Controllers\Controller;
 use App\Models\RestaurantTable;
+use App\Services\QrCodeService;
 use Illuminate\Http\Request;
-use SimpleSoftwareIO\QrCode\Facades\QrCode;
 use Illuminate\Support\Facades\Storage;
 
 class TableController extends Controller
 {
+    public function __construct(private QrCodeService $qrCodes) {}
+
     // ── Liste des tables ──────────────────────────────
     public function index()
     {
         $restaurant = auth()->user()->restaurant;
 
-        if (!$restaurant) {
-            return redirect()->route('gerant.restaurant.edit')
-                   ->with('error', 'Configurez d\'abord votre restaurant.');
-        }
-
-        $tables = RestaurantTable::where('restaurant_id', $restaurant->id)
-            ->orderBy('number')
-            ->get();
+        $tables = $restaurant->tables()->get()->sortBy('number', SORT_NATURAL)->groupBy(fn (RestaurantTable $table) => $table->zone ?: 'Salle');
 
         return view('gerant.tables.index', compact('tables', 'restaurant'));
-    }
-
-    // ── Formulaire création ───────────────────────────
-    public function create()
-    {
-        return view('gerant.tables.create');
     }
 
     // ── Enregistrer une table ─────────────────────────
     public function store(Request $request)
     {
         $request->validate([
-            'number' => 'required|string|max:50',
-            'zone'   => 'nullable|string|max:100',
+            // Kept simple because the number is part of the QR code address.
+            'number' => ['required', 'string', 'max:50', 'regex:/^[\pL\pN][\pL\pN _.-]*$/u'],
+            'zone' => 'nullable|string|max:100',
         ], [
             'number.required' => 'Le numéro ou nom de la table est obligatoire.',
+            'number.regex' => 'Utilisez seulement des lettres, chiffres, espaces, points et tirets.',
         ]);
 
         $restaurant = auth()->user()->restaurant;
@@ -54,28 +45,41 @@ class TableController extends Controller
             return back()->withErrors(['number' => 'Ce numéro de table existe déjà.']);
         }
 
+        $limit = $restaurant->plan?->max_tables;
+
+        if ($limit !== null && $restaurant->tables()->count() >= $limit) {
+            return back()->withErrors(['number' => "Votre forfait est limité à $limit table(s)."]);
+        }
+
         // Crée la table
         $table = RestaurantTable::create([
             'restaurant_id' => $restaurant->id,
-            'number'        => $request->number,
-            'zone'          => $request->zone,
-            'is_active'     => true,
+            'number' => $request->number,
+            'zone' => $request->zone,
+            'is_active' => true,
         ]);
 
         // Génère le QR code
-        $this->generateQrCode($table, $restaurant);
+        $this->qrCodes->storeForTable($table, $restaurant);
 
         return redirect()->route('gerant.tables.index')
-               ->with('success', 'Table ' . $table->number . ' créée avec son QR code.');
+            ->with('success', 'Table '.$table->number.' créée avec son QR code.');
     }
 
     // ── Activer / Désactiver une table ────────────────
     public function update(Request $request, RestaurantTable $table)
     {
         $this->authorizeTable($table);
-        $table->update(['is_active' => !$table->is_active]);
+        $limit = $table->restaurant->plan?->max_tables;
+
+        if (! $table->is_active && $limit !== null && $table->restaurant->tables()->where('is_active', true)->count() >= $limit) {
+            return back()->withErrors(['number' => "Votre forfait est limité à $limit table(s) ouverte(s)."]);
+        }
+
+        $table->update(['is_active' => ! $table->is_active]);
 
         $status = $table->is_active ? 'activée' : 'désactivée';
+
         return back()->with('success', "Table {$table->number} $status.");
     }
 
@@ -92,7 +96,7 @@ class TableController extends Controller
         $table->delete();
 
         return redirect()->route('gerant.tables.index')
-               ->with('success', 'Table supprimée.');
+            ->with('success', 'Table supprimée.');
     }
 
     // ── Regénérer le QR code ──────────────────────────
@@ -100,44 +104,16 @@ class TableController extends Controller
     {
         $this->authorizeTable($table);
         $restaurant = auth()->user()->restaurant;
-        $this->generateQrCode($table, $restaurant);
+        $this->qrCodes->storeForTable($table, $restaurant);
 
-        return back()->with('success', 'QR code regénéré pour la table ' . $table->number);
-    }
-
-    // ── Génération du QR code ─────────────────────────
-    private function generateQrCode(RestaurantTable $table, $restaurant)
-    {
-        // URL que le client verra en scannant
-        $menuUrl = route('client.menu', [
-            'slug'        => $restaurant->slug,
-            'tableNumber' => $table->number,
-        ]);
-
-        // Crée le dossier si nécessaire
-        $folder = 'qrcodes/' . $restaurant->id;
-        Storage::disk('public')->makeDirectory($folder);
-
-        $fileName = $folder . '/table-' . $table->id . '.svg';
-
-        // Génère le QR code SVG
-        $qrCode = QrCode::format('svg')
-            ->size(300)
-            ->margin(2)
-            ->errorCorrection('H')
-            ->generate($menuUrl);
-
-        Storage::disk('public')->put($fileName, $qrCode);
-
-        // Met à jour le chemin dans la base de données
-        $table->update(['qr_code_path' => $fileName]);
+        return back()->with('success', 'QR code regénéré pour la table '.$table->number);
     }
 
     // ── Sécurité : la table appartient au gérant ──────
     private function authorizeTable(RestaurantTable $table)
     {
         $restaurant = auth()->user()->restaurant;
-        if (!$restaurant || $table->restaurant_id !== $restaurant->id) {
+        if (! $restaurant || $table->restaurant_id !== $restaurant->id) {
             abort(403, 'Accès non autorisé.');
         }
     }
