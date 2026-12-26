@@ -9,6 +9,18 @@ use Illuminate\Validation\Rule;
 
 class ReservationController extends Controller
 {
+    public function index(Request $request)
+    {
+        return view('gerant.reservations', [
+            'days' => $request->user()->restaurant->reservations()
+                ->where('reserved_at', '>=', today())
+                ->orderBy('reserved_at')
+                ->take(100)
+                ->get()
+                ->groupBy(fn (Reservation $reservation) => $reservation->reserved_at->toDateString()),
+        ]);
+    }
+
     public function update(Request $request, Reservation $reservation)
     {
         abort_unless($reservation->restaurant_id === $request->user()->restaurant_id, 403);

@@ -19,7 +19,7 @@ class ManagerTest extends TestCase
     {
         $this->actingAs(User::factory()->create()->refresh());
 
-        foreach (['', '/orders', '/menus', '/menus/create', '/tables', '/tables/create', '/analytics', '/subscription'] as $page) {
+        foreach (['', '/orders', '/menus', '/tables', '/analytics', '/subscription'] as $page) {
             $this->get('/dashboard'.$page)->assertRedirect('/dashboard/restaurant/edit');
         }
 
@@ -32,7 +32,7 @@ class ManagerTest extends TestCase
         $this->createOrder($restaurant);
         $this->actingAs($restaurant->user);
 
-        foreach (['', '/orders', '/orders?status=pending', '/menus', '/menus/'.$restaurant->menus()->first()->id, '/tables', '/analytics', '/subscription'] as $page) {
+        foreach (['', '/orders', '/orders?etat=pending', '/orders?etat=toutes', '/orders?q=1', '/orders/create', '/cuisine', '/cash', '/team', '/reservations', '/journal', '/menus', '/menus/'.$restaurant->menus()->first()->id, '/tables', '/analytics', '/analytics?jours=365', '/restaurant/edit', '/subscription'] as $page) {
             $this->get('/dashboard'.$page)->assertOk();
         }
     }
@@ -49,7 +49,8 @@ class ManagerTest extends TestCase
         $this->assertSame(1, Order::count());
         $this->assertSame('Garba', OrderItem::sole()->dish_name);
         $this->get('/dashboard/orders')->assertOk()->assertSee('Garba');
-        $this->get("/menu/payment/{$order->public_id}/return")->assertOk();
+        $this->get("/menu/payment/{$order->public_id}/return")->assertRedirect("/commande/{$order->public_id}");
+        $this->get("/commande/{$order->public_id}")->assertOk()->assertSee('Garba');
     }
 
     public function test_plan_limits_are_enforced(): void

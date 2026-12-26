@@ -135,7 +135,7 @@ class PaymentTest extends TestCase
 
         $this->assertTrue($order->refresh()->isPaid());
         $this->assertSame(1, $order->payments()->count());
-        $this->get('/dashboard')->assertSee('3 000 F');
+        $this->get('/dashboard')->assertSeeText('3 000 F');
     }
 
     public function test_manager_cannot_collect_for_another_restaurant(): void

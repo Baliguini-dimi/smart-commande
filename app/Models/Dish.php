@@ -2,7 +2,9 @@
 
 namespace App\Models;
 
+use App\Services\FileUploadService;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Storage;
 
 class Dish extends Model
 {
@@ -17,6 +19,16 @@ class Dish extends Model
         'is_featured' => 'boolean',
         'price' => 'decimal:0',
     ];
+
+    public function imageUrl(): ?string
+    {
+        return $this->image ? Storage::disk('public')->url($this->image) : null;
+    }
+
+    public function smallImageUrl(): ?string
+    {
+        return $this->image ? Storage::disk('public')->url(FileUploadService::smallPath($this->image)) : null;
+    }
 
     public function category()
     {

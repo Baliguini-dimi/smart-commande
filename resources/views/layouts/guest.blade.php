@@ -1,30 +1,15 @@
-<!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
-    <head>
-        <meta charset="utf-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1">
-        <meta name="csrf-token" content="{{ csrf_token() }}">
-
-        <title>{{ config('app.name', 'Laravel') }}</title>
-
-        <!-- Fonts -->
-        <link rel="preconnect" href="https://fonts.bunny.net">
-        <link href="https://fonts.bunny.net/css?family=figtree:400,500,600&display=swap" rel="stylesheet" />
-
-        <!-- Scripts -->
-        @vite(['resources/css/app.css', 'resources/js/app.js'])
-    </head>
-    <body class="font-sans text-gray-900 antialiased">
-        <div class="min-h-screen flex flex-col sm:justify-center items-center pt-6 sm:pt-0 bg-gray-100">
-            <div>
-                <a href="/">
-                    <x-application-logo class="w-20 h-20 fill-current text-gray-500" />
-                </a>
-            </div>
-
-            <div class="w-full sm:max-w-md mt-6 px-6 py-4 bg-white shadow-md overflow-hidden sm:rounded-lg">
-                {{ $slot }}
-            </div>
-        </div>
-    </body>
-</html>
+@extends('layouts.base')
+@section('body')
+<div class="min-h-screen lg:grid lg:grid-cols-[1fr_1.1fr]">
+    <aside class="flex items-center bg-bissap px-6 py-6 text-blanc lg:flex-col lg:items-start lg:justify-between lg:p-14">
+        <a href="{{ route('home') }}"><img src="/brand/logo-light.svg" alt="Au Grin, accueil" width="223" height="120" class="h-16 w-auto lg:h-28"></a>
+        <p class="hidden max-w-sm font-titre text-4xl font-bold leading-tight lg:block">Les commandes, la cuisine et la caisse au même endroit.</p>
+    </aside>
+    <main id="contenu" class="mx-auto flex w-full max-w-md flex-col justify-center px-5 py-10">
+        <h1 class="text-4xl">@yield('title')</h1>
+        @hasSection('intro')<p class="mt-3 text-cendre">@yield('intro')</p>@endif
+        @if(session('status'))<p class="mt-5 border-l-4 border-feuille bg-brume p-3 font-semibold" role="status">{{ session('status') === 'verification-link-sent' ? 'Un nouveau lien vient de partir. Pensez à regarder dans les courriers indésirables.' : session('status') }}</p>@endif
+        <div class="mt-7">@yield('content')</div>
+    </main>
+</div>
+@endsection

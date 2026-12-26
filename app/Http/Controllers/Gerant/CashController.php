@@ -10,6 +10,20 @@ class CashController extends Controller
 {
     public function __construct(private CashSessionService $cash) {}
 
+    public function index(Request $request)
+    {
+        $restaurant = $request->user()->restaurant;
+        $session = $restaurant->openCashSession();
+
+        return view('gerant.cash', [
+            'session' => $session?->load('opener'),
+            'totals' => $session ? $session->payments()->selectRaw('method, COUNT(*) as count, SUM(amount) as total')->groupBy('method')->toBase()->get() : collect(),
+            'toCollect' => $restaurant->orders()->with('orderItems')->where('payment_status', 'pending')
+                ->where('status', '!=', 'cancelled')->oldest()->take(30)->get(),
+            'history' => $restaurant->cashSessions()->with('closer:id,name')->whereNotNull('closed_at')->latest('id')->take(14)->get(),
+        ]);
+    }
+
     public function open(Request $request)
     {
         $data = $request->validate(['opening_float' => 'required|integer|min:0|max:100000000']);

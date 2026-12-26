@@ -2,79 +2,168 @@
 
 namespace App\Services;
 
+use App\Enums\OrderStatus;
+use App\Enums\OrderType;
+use App\Enums\PaymentMethod;
+use App\Models\Order;
 use App\Models\Restaurant;
-use Carbon\CarbonInterface;
+use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
+/** Sales are counted on the day the money came in. Refunded and unpaid orders are left out. */
 class StatsService
 {
-    public function getDashboardStats(Restaurant $restaurant): array
+    /** @return array{sales: int, orders: int, basket: int} */
+    public function summary(Restaurant $restaurant, CarbonImmutable $from, CarbonImmutable $to): array
     {
+        $row = $this->paid($restaurant, $from, $to)
+            ->selectRaw('COALESCE(SUM(total_amount), 0) as sales, COUNT(*) as orders')
+            ->toBase()
+            ->first();
+
         return [
-            'today_orders' => $restaurant->orders()->where('created_at', '>=', today())->count(),
-            'today_sales' => $this->paidSales($restaurant, today()),
-            'pending_count' => $restaurant->orders()->where('status', 'pending')->count(),
+            'sales' => (int) $row->sales,
+            'orders' => (int) $row->orders,
+            'basket' => $row->orders ? (int) round($row->sales / $row->orders) : 0,
         ];
     }
 
-    public function getAnalytics(Restaurant $restaurant): array
+    /** Percentage of change, or null when there is nothing to compare with. */
+    public static function change(int $current, int $previous): ?int
     {
-        $month = now()->startOfMonth();
-        $statusCounts = $restaurant->orders()
-            ->where('created_at', '>=', $month)
-            ->selectRaw('status, COUNT(*) as count')
-            ->groupBy('status')
-            ->pluck('count', 'status')
-            ->toArray();
+        return $previous > 0 ? (int) round(($current - $previous) * 100 / $previous) : null;
+    }
+
+    public function report(Restaurant $restaurant, int $days): array
+    {
+        $to = CarbonImmutable::now();
+        $from = CarbonImmutable::today()->subDays($days - 1);
+        // Same elapsed time just before, so an unfinished day is compared fairly.
+        $previousFrom = $from->subDays($days);
+        $previousTo = $to->subDays($days);
 
         return [
-            'monthOrders' => array_sum($statusCounts),
-            'monthSales' => $this->paidSales($restaurant, $month),
-            'totalOrders' => $restaurant->orders()->count(),
-            'activeTables' => $restaurant->tables()->where('is_active', true)->count(),
-            'weeklyData' => $this->dailySales($restaurant, 7),
-            'topDishes' => $this->getTopDishes($restaurant, $month),
-            'statusCounts' => $statusCounts,
+            'days' => $days,
+            'current' => $this->summary($restaurant, $from, $to),
+            'previous' => $this->summary($restaurant, $previousFrom, $previousTo),
+            'cancelled' => $restaurant->orders()->whereBetween('cancelled_at', [$from, $to])->count(),
+            'preparation' => $this->preparationMinutes($restaurant, $from, $to),
+            'sales' => $this->salesOverTime($restaurant, $from, $to, $days),
+            'hours' => $this->byHour($restaurant, $from, $to),
+            'dishes' => $this->topDishes($restaurant, $from, $to, 10),
+            'methods' => $this->grouped($restaurant, $from, $to, 'payment_method', fn ($value) => PaymentMethod::tryFrom((string) $value)?->label() ?? 'Autre'),
+            'types' => $this->grouped($restaurant, $from, $to, 'type', fn ($value) => OrderType::from($value)->label()),
+            'team' => $this->byWaiter($restaurant, $from, $to),
         ];
     }
 
-    public function getTopDishes(Restaurant $restaurant, CarbonInterface $since, int $limit = 5): Collection
+    public function byHour(Restaurant $restaurant, CarbonImmutable $from, CarbonImmutable $to): Collection
+    {
+        $hour = DB::getDriverName() === 'sqlite' ? "CAST(strftime('%H', created_at) AS INTEGER)" : 'HOUR(created_at)';
+        $counts = $restaurant->orders()
+            ->whereBetween('created_at', [$from, $to])
+            ->where('status', '!=', OrderStatus::Cancelled->value)
+            ->selectRaw("$hour as hour, COUNT(*) as total")
+            ->groupBy('hour')
+            ->toBase()
+            ->pluck('total', 'hour');
+
+        if ($counts->isEmpty()) {
+            return collect();
+        }
+
+        return collect(range(min(10, $counts->keys()->min()), max(22, $counts->keys()->max())))
+            ->map(fn (int $value) => ['label' => $value.' h', 'value' => (int) ($counts[$value] ?? 0)]);
+    }
+
+    public function topDishes(Restaurant $restaurant, CarbonImmutable $from, CarbonImmutable $to, int $limit = 5): Collection
     {
         return DB::table('order_items')
             ->join('orders', 'order_items.order_id', '=', 'orders.id')
             ->where('orders.restaurant_id', $restaurant->id)
-            ->where('orders.created_at', '>=', $since)
-            ->selectRaw('order_items.dish_name, SUM(order_items.quantity) as total_quantity')
+            ->whereBetween('orders.created_at', [$from, $to])
+            ->where('orders.status', '!=', OrderStatus::Cancelled->value)
+            ->selectRaw('order_items.dish_name as label, SUM(order_items.quantity) as value, SUM(order_items.subtotal) as amount')
             ->groupBy('order_items.dish_name')
-            ->orderByDesc('total_quantity')
+            ->orderByDesc('value')
             ->take($limit)
-            ->get();
+            ->get()
+            ->map(fn ($row) => ['label' => $row->label, 'value' => (int) $row->value, 'amount' => (int) $row->amount]);
     }
 
-    private function paidSales(Restaurant $restaurant, CarbonInterface $since): int
+    /** Day by day up to a month, then by week, then by month. */
+    private function salesOverTime(Restaurant $restaurant, CarbonImmutable $from, CarbonImmutable $to, int $days): Collection
     {
-        return (int) $restaurant->orders()
-            ->where('created_at', '>=', $since)
-            ->where('payment_status', 'paid')
-            ->sum('total_amount');
+        $daily = $this->paid($restaurant, $from, $to)
+            ->selectRaw('DATE(paid_at) as day, SUM(total_amount) as total')
+            ->groupBy('day')
+            ->toBase()
+            ->pluck('total', 'day');
+
+        return collect(range(0, $days - 1))
+            ->map(fn (int $offset) => $from->addDays($offset))
+            ->groupBy(fn (CarbonImmutable $day) => match (true) {
+                $days <= 31 => $day->toDateString(),
+                $days <= 120 => $day->startOfWeek()->toDateString(),
+                default => $day->format('Y-m'),
+            })
+            ->map(fn (Collection $group) => [
+                'label' => $days > 120 ? $group->first()->locale('fr')->isoFormat('MMM') : $group->first()->format('d/m'),
+                'title' => match (true) {
+                    $days <= 31 => $group->first()->locale('fr')->isoFormat('dddd D MMMM'),
+                    $days <= 120 => 'Du '.$group->first()->format('d/m').' au '.$group->last()->format('d/m'),
+                    default => $group->first()->locale('fr')->isoFormat('MMMM YYYY'),
+                },
+                'value' => (int) $group->sum(fn (CarbonImmutable $day) => $daily[$day->toDateString()] ?? 0),
+            ])
+            ->values();
     }
 
-    /** Paid sales per day, days without sales included. */
-    private function dailySales(Restaurant $restaurant, int $days): Collection
+    private function grouped(Restaurant $restaurant, CarbonImmutable $from, CarbonImmutable $to, string $column, callable $label): Collection
     {
-        $start = today()->subDays($days - 1);
-        $totals = $restaurant->orders()
-            ->where('created_at', '>=', $start)
-            ->where('payment_status', 'paid')
-            ->selectRaw('DATE(created_at) as date, SUM(total_amount) as total')
-            ->groupBy('date')
-            ->pluck('total', 'date');
+        return $this->paid($restaurant, $from, $to)
+            ->selectRaw("$column as name, SUM(total_amount) as total")
+            ->groupBy($column)
+            ->orderByDesc('total')
+            ->toBase()
+            ->get()
+            ->map(fn ($row) => ['label' => $label($row->name), 'value' => (int) $row->total]);
+    }
 
-        return collect(range(0, $days - 1))->map(function (int $offset) use ($start, $totals) {
-            $date = $start->copy()->addDays($offset)->toDateString();
+    private function byWaiter(Restaurant $restaurant, CarbonImmutable $from, CarbonImmutable $to): Collection
+    {
+        return $this->paid($restaurant, $from, $to)
+            ->join('users', 'users.id', '=', 'orders.taken_by')
+            ->selectRaw('users.name as label, COUNT(*) as value, SUM(total_amount) as amount')
+            ->groupBy('users.id', 'users.name')
+            ->orderByDesc('amount')
+            ->take(8)
+            ->toBase()
+            ->get()
+            ->map(fn ($row) => ['label' => $row->label, 'value' => (int) $row->value, 'amount' => (int) $row->amount]);
+    }
 
-            return (object) ['date' => $date, 'total' => (int) ($totals[$date] ?? 0)];
-        });
+    private function preparationMinutes(Restaurant $restaurant, CarbonImmutable $from, CarbonImmutable $to): ?int
+    {
+        $seconds = DB::getDriverName() === 'sqlite'
+            ? "(strftime('%s', ready_at) - strftime('%s', created_at))"
+            : 'TIMESTAMPDIFF(SECOND, created_at, ready_at)';
+        $average = $restaurant->orders()
+            ->whereBetween('created_at', [$from, $to])
+            ->whereNotNull('ready_at')
+            ->toBase()
+            ->selectRaw("AVG($seconds) as average")
+            ->value('average');
+
+        return $average === null ? null : (int) round($average / 60);
+    }
+
+    /** @return HasMany<Order, Restaurant>|Builder<Order> */
+    private function paid(Restaurant $restaurant, CarbonImmutable $from, CarbonImmutable $to): HasMany|Builder
+    {
+        return $restaurant->orders()->where('payment_status', 'paid')->whereBetween('paid_at', [$from, $to]);
     }
 }

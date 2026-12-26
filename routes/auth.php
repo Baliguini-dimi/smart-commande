@@ -8,6 +8,7 @@ use App\Http\Controllers\Auth\NewPasswordController;
 use App\Http\Controllers\Auth\PasswordController;
 use App\Http\Controllers\Auth\PasswordResetLinkController;
 use App\Http\Controllers\Auth\RegisteredUserController;
+use App\Http\Controllers\Auth\TwoFactorController;
 use App\Http\Controllers\Auth\VerifyEmailController;
 use Illuminate\Support\Facades\Route;
 
@@ -53,7 +54,15 @@ Route::middleware('auth')->group(function () {
 
     Route::post('confirm-password', [ConfirmablePasswordController::class, 'store']);
 
-    Route::put('password', [PasswordController::class, 'update'])->name('password.update');
+    Route::put('password', [PasswordController::class, 'update'])->middleware('two-factor')->name('password.update');
+
+    Route::get('two-factor/setup', [TwoFactorController::class, 'setup'])->name('two-factor.setup');
+    Route::get('two-factor', [TwoFactorController::class, 'challenge'])->name('two-factor.challenge');
+    Route::middleware('throttle:two-factor')->group(function () {
+        Route::post('two-factor/setup', [TwoFactorController::class, 'confirm'])->name('two-factor.confirm');
+        Route::post('two-factor', [TwoFactorController::class, 'verify'])->name('two-factor.verify');
+        Route::delete('two-factor', [TwoFactorController::class, 'destroy'])->middleware('two-factor')->name('two-factor.destroy');
+    });
 
     Route::post('logout', [AuthenticatedSessionController::class, 'destroy'])
         ->name('logout');

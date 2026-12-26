@@ -8,32 +8,78 @@ use App\Http\Requests\Client\StoreRemoteOrderRequest;
 use App\Models\Order;
 use App\Models\Restaurant;
 use App\Models\RestaurantTable;
+use App\Services\CinetPayService;
+use App\Services\MenuPresenter;
 use App\Services\OrderService;
 
 class MenuController extends Controller
 {
-    public function __construct(private OrderService $orders) {}
+    public function __construct(
+        private OrderService $orders,
+        private MenuPresenter $menu,
+        private CinetPayService $cinetPay,
+    ) {}
 
+    /** Opened from the QR code of a table. */
     public function show(string $slug, string $tableNumber)
     {
         $restaurant = $this->findRestaurant($slug);
 
-        if (! $restaurant->hasActiveSubscription()) {
-            return view('client.expired', compact('restaurant'));
+        return $this->menuPage($restaurant, $this->findTable($restaurant, $tableNumber));
+    }
+
+    /** Opened from the public page, for takeaway and delivery. */
+    public function remote(string $slug)
+    {
+        $restaurant = $this->findRestaurant($slug);
+
+        if (! $restaurant->acceptsRemoteOrders()) {
+            return redirect()->route('public.restaurant', $slug);
         }
 
-        $table = $this->findTable($restaurant, $tableNumber);
+        return $this->menuPage($restaurant);
+    }
 
-        $menu = $restaurant->menus()
-            ->where('is_active', true)
-            ->with(['categories.dishes' => fn ($dishes) => $dishes->where('is_available', true)->with('optionGroups.options')])
-            ->first();
-
-        if (! $menu) {
-            return view('client.no-menu', compact('restaurant'));
+    private function menuPage(Restaurant $restaurant, ?RestaurantTable $table = null)
+    {
+        if (! $restaurant->hasActiveSubscription() || ! $restaurant->is_taking_orders) {
+            return view('client.closed', compact('restaurant'));
         }
 
-        return view('client.menu', compact('restaurant', 'table', 'menu'));
+        $categories = $this->menu->categories($restaurant);
+
+        if ($categories->isEmpty()) {
+            return view('client.closed', compact('restaurant'));
+        }
+
+        return view('client.menu', [
+            'restaurant' => $restaurant,
+            'table' => $table,
+            'categories' => $categories,
+            'cart' => [
+                'dishes' => $this->menu->forCart($categories),
+                'zones' => $table ? [] : $restaurant->deliveryZones()->where('is_active', true)->get(['id', 'name', 'fee']),
+                'remote' => ! $table,
+                'storageName' => 'panier-'.$restaurant->id.'-'.($table?->id ?? 'web'),
+                'orderUrl' => $table
+                    ? route('client.order', [$restaurant->slug, $table->number])
+                    : route('public.order', $restaurant->slug),
+                'callUrl' => $table ? route('client.call', [$restaurant->slug, $table->number]) : null,
+                'types' => array_values(array_filter([
+                    $restaurant->accepts_takeaway ? 'takeaway' : null,
+                    $restaurant->accepts_delivery ? 'delivery' : null,
+                ])),
+            ],
+        ]);
+    }
+
+    /** Page where the customer follows an order. */
+    public function track(Order $order)
+    {
+        return view('client.track', [
+            'order' => $order->load('orderItems', 'restaurant'),
+            'mobilePayment' => $this->cinetPay->isConfigured(),
+        ]);
     }
 
     public function placeOrder(StoreOrderRequest $request, string $slug, string $tableNumber)
@@ -44,6 +90,7 @@ class MenuController extends Controller
         return response()->json([
             'success' => true,
             'order_id' => $order->public_id,
+            'track_url' => route('client.track', $order),
             'total' => $order->total_amount,
             'message' => 'Commande envoyée avec succès !',
         ]);
@@ -56,6 +103,7 @@ class MenuController extends Controller
         return response()->json([
             'success' => true,
             'order_id' => $order->public_id,
+            'track_url' => route('client.track', $order),
             'total' => $order->total_amount,
             'message' => 'Commande envoyée avec succès !',
         ]);

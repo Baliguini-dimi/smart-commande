@@ -2,9 +2,12 @@
 
 namespace App\Models;
 
+use App\Services\FileUploadService;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 class Restaurant extends Model
@@ -99,6 +102,27 @@ class Restaurant extends Model
     public function openCashSession(): ?CashSession
     {
         return $this->cashSessions()->whereNull('closed_at')->latest('id')->first();
+    }
+
+    public function coverUrl(): ?string
+    {
+        return $this->cover ? Storage::disk('public')->url($this->cover) : null;
+    }
+
+    public function smallCoverUrl(): ?string
+    {
+        return $this->cover ? Storage::disk('public')->url(FileUploadService::smallPath($this->cover)) : null;
+    }
+
+    public function acceptsRemoteOrders(): bool
+    {
+        return $this->is_taking_orders && ($this->accepts_takeaway || $this->accepts_delivery);
+    }
+
+    /** Restaurants visible on the public site. */
+    public function scopeOpenToPublic(Builder $query): void
+    {
+        $query->where('is_active', true)->where('subscription_expires_at', '>', now());
     }
 
     public function hasActiveSubscription(): bool

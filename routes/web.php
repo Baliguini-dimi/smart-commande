@@ -7,7 +7,10 @@ use App\Http\Controllers\ProfileController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
-Route::view('/', 'welcome');
+Route::get('/', [Client\SiteController::class, 'home'])->name('home');
+Route::get('/r/{slug}', [Client\SiteController::class, 'restaurant'])->name('public.restaurant');
+Route::get('/r/{slug}/commander', [Client\MenuController::class, 'remote'])->name('public.menu');
+Route::get('/commande/{order:public_id}', [Client\MenuController::class, 'track'])->name('client.track');
 
 require __DIR__.'/auth.php';
 
@@ -17,13 +20,15 @@ Route::middleware('auth')->group(function () {
         $request->user()->role->isPlatform() ? 'admin.dashboard' : 'gerant.dashboard'
     ))->name('dashboard');
 
-    Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
-    Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
-    Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
+    Route::middleware('two-factor')->group(function () {
+        Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
+        Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
+        Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
+    });
 });
 
 // Restaurant team. Every route names the permission it needs, see App\Enums\Role.
-Route::middleware(['auth', 'staff'])->prefix('dashboard')->name('gerant.')->group(function () {
+Route::middleware(['auth', 'staff', 'two-factor'])->prefix('dashboard')->name('gerant.')->group(function () {
     Route::middleware('can:restaurant.manage')->group(function () {
         Route::get('/restaurant/edit', [Gerant\RestaurantController::class, 'edit'])->name('restaurant.edit');
         Route::put('/restaurant', [Gerant\RestaurantController::class, 'update'])->name('restaurant.update');
@@ -32,9 +37,10 @@ Route::middleware(['auth', 'staff'])->prefix('dashboard')->name('gerant.')->grou
     Route::middleware('restaurant')->group(function () {
         Route::get('/', [Gerant\DashboardController::class, 'index'])->name('dashboard');
         Route::get('/analytics', [Gerant\DashboardController::class, 'analytics'])->middleware('can:stats.view')->name('analytics');
+        Route::get('/journal', [Gerant\DashboardController::class, 'activity'])->middleware('can:stats.view')->name('activity');
 
         Route::middleware('can:menu.manage')->group(function () {
-            Route::resource('menus', Gerant\MenuController::class)->except('edit');
+            Route::resource('menus', Gerant\MenuController::class)->except(['create', 'edit']);
             Route::post('/menus/{menu}/categories', [Gerant\MenuController::class, 'storeCategory'])->name('menus.categories.store');
             Route::delete('/categories/{category}', [Gerant\MenuController::class, 'destroyCategory'])->name('categories.destroy');
             Route::post('/categories/{category}/dishes', [Gerant\MenuController::class, 'storeDish'])->name('categories.dishes.store');
@@ -46,12 +52,14 @@ Route::middleware(['auth', 'staff'])->prefix('dashboard')->name('gerant.')->grou
         Route::patch('/dishes/{dish}/toggle', [Gerant\MenuController::class, 'toggleDish'])->middleware('can:dish.toggle')->name('dishes.toggle');
 
         Route::middleware('can:tables.manage')->group(function () {
-            Route::resource('tables', Gerant\TableController::class)->except(['show', 'edit']);
+            Route::resource('tables', Gerant\TableController::class)->except(['create', 'show', 'edit']);
             Route::post('/tables/{table}/regenerate', [Gerant\TableController::class, 'regenerateQr'])->name('tables.regenerate');
         });
         Route::patch('/tables/{table}/answer-call', [Gerant\OrderController::class, 'answerCall'])->middleware('can:calls.answer')->name('tables.answerCall');
 
         Route::get('/orders', [Gerant\OrderController::class, 'index'])->middleware('can:orders.view')->name('orders.index');
+        Route::get('/cuisine', [Gerant\OrderController::class, 'kitchen'])->middleware('can:orders.view')->name('kitchen');
+        Route::get('/orders/create', [Gerant\OrderController::class, 'create'])->middleware('can:orders.take')->name('orders.create');
         Route::post('/orders', [Gerant\OrderController::class, 'store'])->middleware('can:orders.take')->name('orders.store');
         Route::patch('/orders/{order}/status', [Gerant\OrderController::class, 'updateStatus'])->middleware('can:orders.advance')->name('orders.updateStatus');
         Route::patch('/orders/{order}/pay', [Gerant\OrderController::class, 'pay'])->middleware('can:orders.cash')->name('orders.pay');
@@ -59,15 +67,19 @@ Route::middleware(['auth', 'staff'])->prefix('dashboard')->name('gerant.')->grou
         Route::patch('/orders/{order}/refund', [Gerant\OrderController::class, 'refund'])->middleware('can:orders.refund')->name('orders.refund');
 
         Route::middleware('can:cash.session')->group(function () {
+            Route::get('/cash', [Gerant\CashController::class, 'index'])->name('cash');
             Route::post('/cash/open', [Gerant\CashController::class, 'open'])->name('cash.open');
             Route::post('/cash/close', [Gerant\CashController::class, 'close'])->name('cash.close');
         });
 
         Route::middleware('can:team.manage')->group(function () {
+            Route::get('/team', [Gerant\TeamController::class, 'index'])->name('team');
             Route::post('/team', [Gerant\TeamController::class, 'store'])->name('team.store');
             Route::patch('/team/{member}', [Gerant\TeamController::class, 'update'])->name('team.update');
         });
 
+        Route::get('/reservations', [Gerant\ReservationController::class, 'index'])
+            ->middleware('can:reservations.manage')->name('reservations');
         Route::patch('/reservations/{reservation}', [Gerant\ReservationController::class, 'update'])
             ->middleware('can:reservations.manage')->name('reservations.update');
 
@@ -86,11 +98,15 @@ Route::middleware(['auth', 'staff'])->prefix('dashboard')->name('gerant.')->grou
 });
 
 // Platform administration. Support can read, only a super administrator can change.
-Route::middleware(['auth', 'can:platform.view'])->prefix('admin')->name('admin.')->group(function () {
+Route::middleware(['auth', 'can:platform.view', 'two-factor'])->prefix('admin')->name('admin.')->group(function () {
     Route::get('/', [Admin\DashboardController::class, 'index'])->name('dashboard');
     Route::get('/restaurants', [Admin\RestaurantController::class, 'index'])->name('restaurants.index');
 
     Route::middleware('can:platform.manage')->group(function () {
+        Route::get('/users', [Admin\UserController::class, 'index'])->name('users.index');
+        Route::post('/users', [Admin\UserController::class, 'store'])->name('users.store');
+        Route::patch('/users/{user}/toggle', [Admin\UserController::class, 'toggle'])->name('users.toggle');
+        Route::put('/plans/{plan}', [Admin\PlanController::class, 'update'])->name('plans.update');
         Route::patch('/restaurants/{restaurant}/toggle', [Admin\RestaurantController::class, 'toggle'])->name('restaurants.toggle');
         Route::post('/restaurants/{restaurant}/subscription', [Admin\RestaurantController::class, 'subscribe'])->name('restaurants.subscribe');
     });

@@ -45,10 +45,10 @@ class PaymentController extends Controller
         $payment = $order->payments()->latest('id')->first();
 
         if ($payment) {
-            $payment = $this->payments->refresh($payment);
+            $this->payments->refresh($payment);
         }
 
-        return view('client.payment-return', ['order' => $order->refresh(), 'payment' => $payment]);
+        return redirect()->route('client.track', $order);
     }
 
     // Only a signal: the real state is always read from CinetPay.

@@ -12,6 +12,14 @@ use Illuminate\Validation\Rules\Password;
 
 class TeamController extends Controller
 {
+    public function index(Request $request)
+    {
+        return view('gerant.team', [
+            'members' => $request->user()->restaurant->team()->orderByDesc('is_active')->orderBy('name')->get(),
+            'roles' => $request->user()->role->manageableRoles(),
+        ]);
+    }
+
     public function store(Request $request)
     {
         $data = $request->validate([

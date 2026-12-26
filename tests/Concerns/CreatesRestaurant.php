@@ -3,6 +3,7 @@
 namespace Tests\Concerns;
 
 use App\Enums\Role;
+use App\Http\Middleware\EnsureTwoFactor;
 use App\Models\Dish;
 use App\Models\Order;
 use App\Models\Restaurant;
@@ -59,7 +60,10 @@ trait CreatesRestaurant
     {
         $admin = User::factory()->make();
         $admin->role = Role::SuperAdmin;
+        $admin->two_factor_confirmed_at = now();
         $admin->save();
+        // Already past the second step in this session.
+        $this->withSession([EnsureTwoFactor::SESSION => $admin->id]);
 
         return $admin;
     }

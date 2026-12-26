@@ -1,0 +1,9 @@
+@extends('layouts.panel')
+@section('title', 'Comptes')
+@section('actions')<button type="button" class="btn-principal" data-ouvrir="support"><x-icon name="plus" class="h-5 w-5"/>Compte support</button>@endsection
+@section('content')
+<form method="GET" class="mb-5 flex max-w-md gap-2"><label class="sr-only" for="q">Nom ou e-mail</label><input id="q" name="q" type="search" class="champ" value="{{ $search }}" placeholder="Nom ou e-mail"><button class="btn-trait" aria-label="Chercher"><x-icon name="recherche" class="h-5 w-5"/></button></form>
+<ul class="divide-y divide-trait border-y-2 border-charbon">@forelse($users as $user)<li class="flex flex-wrap items-center justify-between gap-3 py-3"><div><strong>{{ $user->name }}</strong> <span class="text-cendre">{{ $user->role->label() }}{{ $user->restaurant ? ', '.$user->restaurant->name : '' }}</span><span class="block break-all text-sm text-cendre">{{ $user->email }}</span></div>@unless($user->is(auth()->user()))<x-action :to="route('admin.users.toggle', $user)" :confirm="$user->is_active ? 'Bloquer '.$user->name.' ?' : null">{{ $user->is_active ? 'Bloquer' : 'Réactiver' }}</x-action>@endunless</li>@empty<li class="py-5 text-cendre">Aucun compte trouvé.</li>@endforelse</ul>
+@include('gerant.pagination', ['pages' => $users])
+<x-sheet id="support" title="Nouveau compte support"><p class="mb-4 text-cendre">Le support peut consulter la plateforme, sans rien modifier.</p><form method="POST" action="{{ route('admin.users.store') }}" class="space-y-4">@csrf<x-field name="name" label="Nom" required/><x-field name="email" label="Adresse e-mail" type="email" required/><x-field name="password" label="Mot de passe, 12 caractères au moins" type="password" autocomplete="new-password" minlength="12" required/><button class="btn-principal w-full">Créer le compte</button></form></x-sheet>
+@endsection

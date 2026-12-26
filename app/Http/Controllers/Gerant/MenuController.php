@@ -27,11 +27,6 @@ class MenuController extends Controller
         return view('gerant.menus.index', compact('menus', 'restaurant'));
     }
 
-    public function create()
-    {
-        return view('gerant.menus.create');
-    }
-
     public function store(Request $request)
     {
         $request->validate([
@@ -55,7 +50,7 @@ class MenuController extends Controller
     public function show(Menu $menu)
     {
         Gate::authorize('update', $menu);
-        $menu->load(['categories.dishes']);
+        $menu->load(['categories.dishes.optionGroups.options']);
 
         return view('gerant.menus.show', compact('menu'));
     }

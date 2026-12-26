@@ -25,6 +25,8 @@ class User extends Authenticatable
     protected $hidden = [
         'password',
         'remember_token',
+        'two_factor_secret',
+        'two_factor_recovery_codes',
     ];
 
     // A new account belongs to someone opening a restaurant.
@@ -38,6 +40,9 @@ class User extends Authenticatable
         'password' => 'hashed',
         'role' => Role::class,
         'is_active' => 'boolean',
+        'two_factor_secret' => 'encrypted',
+        'two_factor_recovery_codes' => 'encrypted:array',
+        'two_factor_confirmed_at' => 'datetime',
     ];
 
     public function hasPermission(Permission $permission): bool

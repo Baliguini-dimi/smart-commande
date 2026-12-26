@@ -42,8 +42,8 @@ class RolesTest extends TestCase
     public function test_support_reads_but_changes_nothing(): void
     {
         $restaurant = $this->createRestaurant();
-        $support = User::factory()->create()->forceFill(['role' => Role::Support]);
-        $support->save();
+        $support = $this->createAdmin();
+        $support->forceFill(['role' => Role::Support])->save();
         $this->actingAs($support);
 
         $this->get('/admin/restaurants')->assertOk();

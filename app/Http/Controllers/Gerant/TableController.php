@@ -17,17 +17,9 @@ class TableController extends Controller
     {
         $restaurant = auth()->user()->restaurant;
 
-        $tables = RestaurantTable::where('restaurant_id', $restaurant->id)
-            ->orderBy('number')
-            ->get();
+        $tables = $restaurant->tables()->get()->sortBy('number', SORT_NATURAL)->groupBy(fn (RestaurantTable $table) => $table->zone ?: 'Salle');
 
         return view('gerant.tables.index', compact('tables', 'restaurant'));
-    }
-
-    // ── Formulaire création ───────────────────────────
-    public function create()
-    {
-        return view('gerant.tables.create');
     }
 
     // ── Enregistrer une table ─────────────────────────

@@ -1,130 +1,17 @@
-@extends('layouts.admin')
-
+@extends('layouts.panel')
 @section('title', 'Restaurants')
-@section('page_title', 'Gestion des restaurants')
-@section('page_subtitle', 'Tous les restaurants inscrits sur la plateforme')
-
 @section('content')
-
-<div class="bg-blue-950/50 border border-blue-900 rounded-2xl overflow-hidden">
-
-    {{-- En-tête --}}
-    <div class="px-6 py-4 border-b border-blue-900">
-        <div class="text-sm text-blue-400">
-            {{ $restaurants->total() }} restaurant(s) au total
-        </div>
-    </div>
-
-    {{-- Table --}}
-    <div class="overflow-x-auto">
-        <table class="w-full">
-            <thead>
-                <tr class="border-b border-blue-900">
-                    @foreach(['Restaurant', 'Gérant', 'Plan', 'Abonnement', 'Commandes', 'Actions'] as $h)
-                    <th class="px-5 py-3 text-left text-xs font-bold text-blue-500
-                               uppercase tracking-wide">
-                        {{ $h }}
-                    </th>
-                    @endforeach
-                </tr>
-            </thead>
-            <tbody>
-                @foreach($restaurants as $restaurant)
-                <tr class="border-b border-blue-900/50 hover:bg-blue-900/20 transition-colors">
-                    <td class="px-5 py-4">
-                        <div class="font-semibold text-white text-sm">
-                            {{ $restaurant->name }}
-                        </div>
-                        <div class="text-xs text-blue-500">
-                            {{ $restaurant->address ?? 'Adresse non renseignée' }}
-                        </div>
-                    </td>
-                    <td class="px-5 py-4">
-                        <div class="text-sm text-blue-200">{{ $restaurant->user?->name }}</div>
-                        <div class="text-xs text-blue-500">{{ $restaurant->user?->email }}</div>
-                    </td>
-                    <td class="px-5 py-4">
-                        <span class="bg-blue-900/50 text-blue-300 px-2.5 py-1
-                                     rounded-lg text-xs font-semibold">
-                            {{ $restaurant->plan?->name ?? 'Aucun' }}
-                        </span>
-                    </td>
-                    <td class="px-5 py-4">
-                        @if($restaurant->hasActiveSubscription())
-                        <div class="flex items-center gap-1.5">
-                            <span class="w-2 h-2 bg-green-400 rounded-full"></span>
-                            <span class="text-xs text-green-400 font-semibold">Actif</span>
-                        </div>
-                        <div class="text-xs text-blue-500 mt-0.5">
-                            Expire le {{ $restaurant->subscription_expires_at->format('d/m/Y') }}
-                        </div>
-                        @else
-                        <div class="flex items-center gap-1.5">
-                            <span class="w-2 h-2 bg-red-400 rounded-full"></span>
-                            <span class="text-xs text-red-400 font-semibold">Expiré</span>
-                        </div>
-                        @endif
-                    </td>
-                    <td class="px-5 py-4">
-                        <span class="text-sm font-bold text-white">
-                            {{ $restaurant->orders_count }}
-                        </span>
-                    </td>
-                    <td class="px-5 py-4">
-                        <form method="POST"
-                              action="{{ route('admin.restaurants.toggle', $restaurant) }}">
-                            @csrf @method('PATCH')
-                            <button class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg
-                                           text-xs font-semibold transition-colors
-                                {{ $restaurant->is_active
-                                    ? 'bg-red-900/50 text-red-400 hover:bg-red-900'
-                                    : 'bg-green-900/50 text-green-400 hover:bg-green-900' }}">
-                                @if($restaurant->is_active)
-                                    <x-heroicon-o-pause-circle class="w-3.5 h-3.5"/>
-                                    Suspendre
-                                @else
-                                    <x-heroicon-o-play-circle class="w-3.5 h-3.5"/>
-                                    Activer
-                                @endif
-                            </button>
-                        </form>
-
-                        <details class="mt-2">
-                            <summary class="text-xs text-blue-300 cursor-pointer">Enregistrer un abonnement</summary>
-                            <form method="POST" class="mt-2 space-y-2"
-                                  action="{{ route('admin.restaurants.subscribe', $restaurant) }}">
-                                @csrf
-                                <select name="plan_id" required aria-label="Plan"
-                                        class="w-full rounded-lg text-xs text-gray-900">
-                                    @foreach($plans as $plan)
-                                    <option value="{{ $plan->id }}" @selected($plan->id === $restaurant->plan_id)>
-                                        {{ $plan->name }} ({{ number_format($plan->price_monthly, 0, ',', ' ') }} F/mois)
-                                    </option>
-                                    @endforeach
-                                </select>
-                                <input type="number" name="months" value="1" min="1" max="12" required
-                                       aria-label="Nombre de mois" class="w-full rounded-lg text-xs text-gray-900">
-                                <input type="text" name="payment_ref" required maxlength="100"
-                                       placeholder="Référence du paiement" aria-label="Référence du paiement"
-                                       class="w-full rounded-lg text-xs text-gray-900">
-                                <button class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-blue-900 text-blue-200 hover:bg-blue-800">
-                                    Activer l'abonnement
-                                </button>
-                            </form>
-                        </details>
-                    </td>
-                </tr>
-                @endforeach
-            </tbody>
-        </table>
-    </div>
-
-    {{-- Pagination --}}
-    @if($restaurants->hasPages())
-    <div class="px-6 py-4 border-t border-blue-900">
-        {{ $restaurants->links() }}
-    </div>
-    @endif
-</div>
-
+<ul class="divide-y divide-trait border-y-2 border-charbon">
+@forelse($restaurants as $restaurant)
+    <li class="grid gap-3 py-5 lg:grid-cols-[1.4fr_1fr_auto] lg:items-center">
+        <div><h2 class="text-xl">{{ $restaurant->name }}</h2><p class="break-words text-sm text-cendre">{{ implode(', ', array_filter([$restaurant->city, $restaurant->user?->name, $restaurant->user?->email, $restaurant->phone])) }}</p></div>
+        <div><p class="font-semibold {{ $restaurant->is_active && $restaurant->hasActiveSubscription() ? 'text-feuille' : 'text-piment' }}">{{ ! $restaurant->is_active ? 'Suspendu' : ($restaurant->hasActiveSubscription() ? 'Ouvert' : 'Sans abonnement') }}</p><p class="text-sm text-cendre">{{ $restaurant->plan?->name ?? 'Aucun forfait' }}{{ $restaurant->subscription_expires_at ? ', expire le '.$restaurant->subscription_expires_at->format('d/m/Y') : '' }}. {{ number_format($restaurant->orders_count, 0, ',', "\u{202F}") }} commandes</p></div>
+        @can('platform.manage')<div class="flex flex-wrap gap-2"><button type="button" class="btn-principal btn-petit" data-ouvrir="abonner-{{ $restaurant->id }}">Enregistrer un paiement</button><x-action :to="route('admin.restaurants.toggle', $restaurant)" :confirm="$restaurant->is_active ? 'Suspendre '.$restaurant->name.' ? Ses clients ne pourront plus commander.' : null">{{ $restaurant->is_active ? 'Suspendre' : 'Rouvrir' }}</x-action></div>
+        <x-sheet :id="'abonner-'.$restaurant->id" :title="'Abonnement de '.$restaurant->name"><form method="POST" action="{{ route('admin.restaurants.subscribe', $restaurant) }}" class="space-y-4">@csrf
+            <x-field name="plan_id" :id="'plan-'.$restaurant->id" label="Forfait" type="select">@foreach($plans as $plan)<option value="{{ $plan->id }}" @selected($restaurant->plan_id === $plan->id)>{{ $plan->name }}, {{ $plan->price_monthly }} F</option>@endforeach</x-field>
+            <x-field name="months" :id="'mois-'.$restaurant->id" label="Nombre de mois" type="number" min="1" max="12" value="1" required/><x-field name="payment_ref" :id="'ref-'.$restaurant->id" label="Référence du paiement reçu" required maxlength="100"/><button class="btn-principal w-full">Activer l'abonnement</button></form></x-sheet>@endcan
+    </li>
+@empty<li class="py-6 text-cendre">Aucun restaurant inscrit.</li>@endforelse
+</ul>
+@include('gerant.pagination', ['pages' => $restaurants])
 @endsection

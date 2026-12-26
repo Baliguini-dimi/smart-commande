@@ -1,0 +1,3 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{{ $title }} | Au Grin</title><link rel="icon" href="/favicon.svg" type="image/svg+xml">@vite('resources/css/app.css')</head>
+<body class="bg-bissap text-blanc"><main class="flex min-h-screen flex-col justify-center px-6 md:px-20"><img src="/brand/logo-light.svg" alt="Au Grin" width="186" height="100"><h1 class="mt-10 text-5xl">{{ $title }}</h1><p class="mt-4 max-w-lg text-lg">{{ $message }}</p><a href="/" class="btn-banane mt-8 self-start">Aller à l'accueil</a></main></body></html>

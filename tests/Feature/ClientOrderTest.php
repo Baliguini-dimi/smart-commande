@@ -82,9 +82,9 @@ class ClientOrderTest extends TestCase
         $this->postJson("/menu/{$restaurant->slug}/table/1/call")->assertOk();
 
         $this->actingAs($restaurant->user);
-        $this->get('/dashboard/orders')->assertSee('La table 1 appelle un serveur');
+        $this->get('/dashboard/orders')->assertSee('Table 1 appelle');
         $this->patch('/dashboard/tables/'.$restaurant->tables()->first()->id.'/answer-call')->assertRedirect();
-        $this->get('/dashboard/orders')->assertDontSee('appelle un serveur');
+        $this->get('/dashboard/orders')->assertDontSee('Table 1 appelle');
     }
 
     public function test_dish_name_cannot_inject_script_in_the_menu(): void
@@ -96,6 +96,6 @@ class ClientOrderTest extends TestCase
             ->assertOk()
             ->assertDontSee('<img src=x', false)
             ->assertDontSee("');alert(2)", false)
-            ->assertSee('escapeHtml(item.name)', false);
+            ->assertSee('&lt;img src=x', false);
     }
 }

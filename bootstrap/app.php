@@ -2,6 +2,7 @@
 
 use App\Http\Middleware\EnsureRestaurantExists;
 use App\Http\Middleware\EnsureStaff;
+use App\Http\Middleware\EnsureTwoFactor;
 use App\Http\Middleware\SecurityHeaders;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -16,6 +17,7 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->alias([
             'staff' => EnsureStaff::class,
+            'two-factor' => EnsureTwoFactor::class,
             'restaurant' => EnsureRestaurantExists::class,
         ]);
 
