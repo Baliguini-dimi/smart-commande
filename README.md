@@ -6,8 +6,8 @@ Plateforme de commande pour les restaurants et maquis de Côte d'Ivoire. Le clie
 
 - Commande à table, à emporter ou en livraison, avec options de plat, remarques et zones de livraison
 - Suivi de la commande par le client, appel d'un serveur, réservation
-- Paiement à la caisse (espèces, Wave, Orange Money, MTN MoMo, Moov Money) ou en ligne par Paystack (Wave, Orange Money, MTN MoMo), versé sur le compte du restaurant
-- Abonnement au mois ou à l'année, avec 30 jours d'essai
+- Paiement à la caisse (espèces, Wave, Orange Money, MTN MoMo, Moov Money)
+- Abonnement au mois ou à l'année, avec 30 jours d'essai, payé en ligne par Jèko (Wave, Orange Money, MTN MoMo, Moov Money)
 - Écran de cuisine, caisse avec ouverture, clôture et écarts, journal des actions
 - Tableaux de bord et statistiques
 - Application installable : la carte déjà ouverte reste lisible sans réseau
@@ -67,7 +67,7 @@ npm audit
 ## Mise en ligne
 
 1. Sauvegarder la base. Les migrations `2026_12_26_1*` protègent l'historique des ventes et ne s'annulent pas.
-2. Dans `.env` : `APP_ENV=production`, `APP_DEBUG=false`, `APP_URL` en HTTPS, `SESSION_SECURE_COOKIE=true`, la base, le serveur de courrier et les clés Paystack (voir `docs/PASSATION.md`).
+2. Dans `.env` : `APP_ENV=production`, `APP_DEBUG=false`, `APP_URL` en HTTPS, `SESSION_SECURE_COOKIE=true`, la base, le serveur de courrier et les clés Jèko (voir `docs/PASSATION.md`).
 3. Lancer `composer install --no-dev --optimize-autoloader`, `npm ci`, `npm run build`, `php artisan migrate --force`, `php artisan storage:link` et `php artisan optimize`.
 4. Activer OPcache et la compression. Les règles pour Apache sont dans `public/.htaccess`. Avec nginx, il faut les recopier.
 5. Derrière un proxy ou Cloudflare, déclarer ses adresses avec `trustProxies` dans `bootstrap/app.php`. Sans cela, tous les visiteurs semblent venir de la même adresse et les limites de débit les bloquent ensemble.
