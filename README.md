@@ -61,7 +61,6 @@ Sous Windows, le PHP installé par `winget` n'a pas de fichier `php.ini`. Copier
 ```bash
 git clone https://github.com/Baliguini-dimi/smart-commande.git
 cd smart-commande
-composer install
 composer setup
 php artisan storage:link
 php artisan migrate:fresh --seed
@@ -70,8 +69,7 @@ composer dev
 
 L'application répond sur http://localhost:8000, et la connexion se fait sur http://localhost:8000/login.
 
-- `composer install` passe en premier, car Composer arrête un script au bout de cinq minutes. Sur une machine lente, `composer setup` seul peut échouer.
-- `composer setup` crée le fichier `.env`, génère la clé, prépare la base et construit l'interface.
+- `composer setup` installe les dépendances, crée le fichier `.env`, génère la clé, prépare la base et construit l'interface. Compter plusieurs minutes sur une machine lente.
 - `migrate:fresh --seed` **efface la base**, puis charge un grand restaurant fictif et un an de ventes. Compter environ deux minutes.
 
 Les comptes pour se connecter sont dans [docs/DEMO.md](docs/DEMO.md#comptes).

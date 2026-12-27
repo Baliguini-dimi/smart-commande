@@ -171,7 +171,7 @@ Si le client dépose lui-même la donnée, ajouter un contrôleur dans `Client`,
 |---|---|---|
 | `php artisan test` | 106 tests, sur une base SQLite en mémoire | Réussis le 27 décembre 2026 |
 | `vendor/bin/pint --test` | Formatage | Réussi le 27 décembre 2026 |
-| `composer audit`, `npm audit` | Failles connues des dépendances | npm : aucune. Composer : deux alertes sur `nesbot/carbon`, une moyenne et une faible, le 27 décembre 2026 |
+| `composer audit`, `npm audit` | Failles connues des dépendances | Aucune le 27 décembre 2026 |
 
 Construire l'interface avant les tests, avec `npm run build`. L'option `--parallel` ne marche pas : le paquet `brianium/paratest` n'est pas installé. Pour un seul fichier : `php artisan test tests/Feature/PaymentTest.php`.
 
@@ -184,7 +184,6 @@ GitHub lance les tests et construit l'image de démonstration à chaque pull req
 | Symptôme | Cause | Solution |
 |---|---|---|
 | `composer install` refuse la version de PHP | Les dépendances verrouillées demandent PHP 8.4.1 | Mettre PHP à jour |
-| `composer setup` s'arrête après 300 secondes | Composer limite la durée d'un script | Lancer `composer install` d'abord, puis `composer setup` |
 | Erreur « Vite manifest not found » | L'interface n'est pas construite | `npm run build` |
 | Photos ou QR codes cassés en local | `APP_URL` ne correspond pas à l'adresse ouverte | Mettre l'adresse complète avec son port, puis recharger les données |
 | Extension manquante sous Windows | Le PHP installé par `winget` n'a pas de `php.ini` | Voir les prérequis du README |
@@ -197,14 +196,12 @@ GitHub lance les tests et construit l'image de démonstration à chaque pull req
 
 | Priorité | Tâche | Pourquoi | Où commencer |
 |---|---|---|---|
-| Haute | Passer `nesbot/carbon` à 3.17.0 ou plus | Deux alertes publiées le 26 décembre 2026 : une date très longue peut occuper le processeur | `composer.lock` |
 | Haute | Choisir un hébergement durable en HTTPS | Render gratuit efface tout à chaque arrêt | [EXPLOITATION.md](EXPLOITATION.md) |
 | Haute | Créer les forfaits sans ligne de commande | Une base de production neuve n'en a aucun | `app/Http/Controllers/Admin/PlanController.php` |
 | Haute | Faire un premier paiement réel chez Jèko | Jamais essayé | `app/Services/JekoService.php` |
 | Haute | Automatiser les sauvegardes | Rien n'est fourni | [EXPLOITATION.md](EXPLOITATION.md#sauvegarder) |
 | Normale | Prévenir un propriétaire avant la fin de son abonnement par message | Rien n'est envoyé, il doit ouvrir l'application | `routes/console.php` |
 | Normale | Paiement en ligne des commandes | Attend le programme Service Provider de Jèko | `PaymentService::acceptsOnline` |
-| Normale | Porter la limite de `composer setup` au-delà de cinq minutes | L'installation échoue sur une machine lente | `composer.json` |
 | Basse | Compte livreur, impression de ticket, SMS | Non prévus dans cette version | |
 
 **Limites à connaître**
@@ -216,7 +213,7 @@ GitHub lance les tests et construit l'image de démonstration à chaque pull req
 
 | Élément | Vérifié | Comment |
 |---|---|---|
-| Installation | Oui | `composer install`, puis `composer setup`, dans une copie neuve |
+| Installation | Oui | `composer setup` dans une copie neuve |
 | Lancement | Oui | Copie neuve ouverte dans un navigateur |
 | Données de démonstration | Oui | `migrate:fresh --seed` dans la copie neuve |
 | Tests et formatage | Oui | Lancés dans la copie neuve |

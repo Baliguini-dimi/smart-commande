@@ -7,7 +7,7 @@ Lire `docs/PASSATION.md` avant toute modification importante. Le schéma est exp
 ## Commandes
 
 ```bash
-composer install && composer setup               # installer
+composer setup                                   # installer
 composer dev                                     # lancer
 php artisan test tests/Feature/PaymentTest.php   # tester un fichier
 php artisan test                                 # tout tester

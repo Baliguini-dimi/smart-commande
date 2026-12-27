@@ -11,6 +11,13 @@ Pour ajouter une entrée, l'écrire sous « À venir » dans la pull request qui
 - README refait, avec des captures de la démonstration.
 - Nouveaux documents sur les données et l'exploitation, passation complétée, consignes pour les outils d'IA.
 
+### Corrigé
+
+- Mise à jour de `nesbot/carbon`, qui contenait deux failles connues.
+- `composer setup` ne s'arrête plus au bout de cinq minutes sur une machine lente.
+- L'adresse locale contient le port : les photos et les QR codes d'une nouvelle installation s'affichent.
+- `composer.json` indique que le code n'est pas libre, comme le README.
+
 ## 27 décembre 2026
 
 ### Ajouté
