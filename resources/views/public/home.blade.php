@@ -1,6 +1,6 @@
 @extends('layouts.public')
 @section('title', 'Commander au restaurant et au maquis')
-@section('description', "Au Grin permet de commander à table, à emporter ou en livraison dans les restaurants et maquis de Côte d'Ivoire, et de payer en Mobile Money ou en espèces.")
+@section('description', "Au Grin permet de commander à table, à emporter ou en livraison dans les restaurants et maquis de Côte d'Ivoire, et de payer à la caisse ou au livreur, par Mobile Money ou en espèces.")
 
 @section('nav')
     <a class="py-2 hover:text-banane" href="#restaurants">Restaurants</a>
@@ -16,7 +16,7 @@
     @endif
     <div class="cadre pb-14 pt-36 md:pb-24">
         <h1 class="max-w-3xl text-5xl md:text-7xl">Commandez à table sans attendre le serveur</h1>
-        <p class="mt-5 max-w-xl text-lg md:text-xl">Scannez le code posé sur la table, choisissez vos plats, payez avec votre téléphone ou à la caisse.</p>
+        <p class="mt-5 max-w-xl text-lg md:text-xl">Scannez le code posé sur la table, choisissez vos plats, réglez&nbsp;à&nbsp;la&nbsp;caisse.</p>
         <div class="mt-8 flex flex-wrap gap-3">
             <a class="btn-banane" href="#restaurants">Voir les restaurants <x-icon name="fleche" class="h-5 w-5"/></a>
             <a class="btn border-2 border-blanc hover:bg-blanc hover:text-charbon" href="#restaurateurs">J'ai un restaurant</a>
@@ -61,7 +61,7 @@
         <ol class="space-y-8 text-lg" data-entree="droite">
             <li class="border-l-4 border-banane pl-5"><strong class="block font-titre text-2xl">Vous scannez</strong>Le code de la table ouvre la carte du jour. Il n'y a rien à installer et pas de compte à créer.</li>
             <li class="border-l-4 border-banane pl-5"><strong class="block font-titre text-2xl">Vous choisissez</strong>Piment, accompagnement, remarque pour la cuisine : chacun commande ce qu'il veut depuis son téléphone.</li>
-            <li class="border-l-4 border-banane pl-5"><strong class="block font-titre text-2xl">Vous suivez</strong>La page indique quand la cuisine commence et quand le plat est prêt. Vous payez par Mobile Money ou à la caisse.</li>
+            <li class="border-l-4 border-banane pl-5"><strong class="block font-titre text-2xl">Vous suivez</strong>La page indique quand la cuisine commence et quand le plat est prêt. Vous réglez à la caisse ou au livreur, par Mobile Money ou en espèces.</li>
         </ol>
     </div>
 </section>

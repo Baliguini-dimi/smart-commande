@@ -17,6 +17,7 @@ Pour ajouter une entrée, l'écrire sous « À venir » dans la pull request qui
 
 ### Corrigé
 
+- L'accueil précise que le client règle à la caisse ou au livreur, et non dans l'application.
 - L'accueil n'annonce plus l'essai gratuit quand aucun forfait n'est en vente.
 - Mise à jour de `nesbot/carbon`, qui contenait deux failles connues.
 - `composer setup` ne s'arrête plus au bout de cinq minutes sur une machine lente.
