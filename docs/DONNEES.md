@@ -72,7 +72,7 @@ erDiagram
 
 | Table | Rôle | À savoir |
 |---|---|---|
-| `plans` | Forfaits | Vide après une installation en production : voir [EXPLOITATION.md](EXPLOITATION.md) |
+| `plans` | Forfaits | Vide après une installation en production. `is_active` : en vente ou non. Voir [EXPLOITATION.md](EXPLOITATION.md) |
 | `subscriptions` | Chaque période achetée | `months` vaut 1 ou 12 depuis l'écran du propriétaire, de 1 à 12 depuis la plateforme |
 
 Les tables `sessions`, `cache`, `jobs`, `failed_jobs`, `job_batches` et `password_reset_tokens` appartiennent à Laravel. Aucune tâche n'est envoyée dans la file d'attente aujourd'hui.
@@ -116,7 +116,7 @@ Une commande ne fait qu'avancer et peut sauter une étape. Les règles sont dans
 
 ## Suppressions
 
-- **Ne jamais supprimer un forfait en base** : ses abonnements et leurs paiements partiraient avec lui. Pour le retirer de la vente, passer `is_active` à `false`.
+- **Ne jamais supprimer un forfait en base** : ses abonnements et leurs paiements partiraient avec lui. L'administrateur peut le retirer de la vente depuis son tableau de bord.
 - Supprimer un plat ou une table garde les ventes : le lien devient vide, les noms recopiés restent.
 - Supprimer un restaurant effacerait ses commandes, ses paiements et son journal. La plateforme peut seulement le suspendre. Un propriétaire qui supprime son compte supprime aussi son restaurant, ce que `ProfileController` refuse dès qu'une commande existe. Un propriétaire qui a payé un abonnement sans avoir encore vendu peut donc tout effacer, paiement compris.
 - Trois migrations du 26 décembre 2026 (`100000`, `100100` et `200000`) refusent de s'annuler, pour ne pas perdre de ventes. Le retour en arrière passe par une sauvegarde.

@@ -6,6 +6,10 @@ Pour ajouter une entrée, l'écrire sous « À venir » dans la pull request qui
 
 ## À venir
 
+### Ajouté
+
+- L'administrateur ajoute, renomme et retire de la vente les forfaits depuis son tableau de bord. Il voit lequel sert à l'essai.
+
 ### Documentation
 
 - README refait, avec des captures de la démonstration.
@@ -13,6 +17,7 @@ Pour ajouter une entrée, l'écrire sous « À venir » dans la pull request qui
 
 ### Corrigé
 
+- L'accueil n'annonce plus l'essai gratuit quand aucun forfait n'est en vente.
 - Mise à jour de `nesbot/carbon`, qui contenait deux failles connues.
 - `composer setup` ne s'arrête plus au bout de cinq minutes sur une machine lente.
 - L'adresse locale contient le port : les photos et les QR codes d'une nouvelle installation s'affichent.
