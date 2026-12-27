@@ -18,33 +18,52 @@ use Illuminate\Validation\ValidationException;
 
 class PaymentService
 {
+    /** Paystack does not offer Moov Money in Côte d'Ivoire. */
+    private const ONLINE = [PaymentMethod::Wave, PaymentMethod::OrangeMoney, PaymentMethod::Mtn];
+
     public function __construct(
-        private CinetPayService $cinetPay,
+        private PaystackService $paystack,
         private SubscriptionService $subscriptions,
     ) {}
 
+    /** Without its own Paystack account, the restaurant is paid at the till: the platform never holds its money. */
+    public function acceptsOnline(Order $order): bool
+    {
+        return $this->paystack->isConfigured()
+            && filled($order->restaurant->paystack_subaccount)
+            && in_array(PaymentMethod::tryFrom($order->payment_method), self::ONLINE, true);
+    }
+
     public function startForOrder(Order $order): array
     {
+        if (! $this->acceptsOnline($order)) {
+            return ['success' => false, 'message' => 'Ce restaurant ne reçoit pas les paiements en ligne. Vous réglez sur place.'];
+        }
+
         return $this->start(
             ['order_id' => $order->id, 'method' => $order->payment_method, 'amount' => $order->total_amount],
-            'Commande '.$order->id.' '.$order->destination(),
+            // Shown to the customer by Paystack, hence the address of the platform and not of a person.
+            config('services.paystack.receipt_email'),
             route('client.payment.return', $order),
+            ['mobile_money'],
+            $order->restaurant->paystack_subaccount,
         );
     }
 
-    public function startForSubscription(Restaurant $restaurant, Plan $plan): array
+    public function startForSubscription(Restaurant $restaurant, Plan $plan, int $months, string $email): array
     {
-        $subscription = $this->subscriptions->createPending($restaurant, $plan);
+        $subscription = $this->subscriptions->createPending($restaurant, $plan, $months);
 
         return $this->start(
-            ['subscription_id' => $subscription->id, 'method' => 'mobile_money', 'amount' => (int) $plan->price_monthly],
-            'Abonnement '.$plan->name,
+            ['subscription_id' => $subscription->id, 'method' => 'mobile_money', 'amount' => $plan->priceFor($months)],
+            $email,
             route('gerant.subscription'),
+            ['mobile_money', 'card'],
         );
     }
 
     /**
-     * Settles a payment from CinetPay's own answer, never from the incoming request.
+     * Settles a payment from Paystack's own answer, never from the incoming request.
      * Safe to call several times: a successful payment is final.
      */
     public function refresh(Payment $payment): Payment
@@ -53,7 +72,7 @@ class PaymentService
             return $payment;
         }
 
-        $check = $this->cinetPay->verifyPayment($payment->transaction_id);
+        $check = $this->paystack->verifyPayment($payment->transaction_id);
 
         if ($check === null) {
             return $payment;
@@ -66,17 +85,17 @@ class PaymentService
                 return $payment;
             }
 
-            if ($check['status'] === 'REFUSED') {
+            if (in_array($check['status'], ['failed', 'reversed'], true)) {
                 $payment->update(['status' => 'failed']);
 
                 return $payment;
             }
 
-            if ($check['status'] !== 'ACCEPTED') {
+            if ($check['status'] !== 'success') {
                 return $payment;
             }
 
-            if ($check['amount'] < $payment->amount || $check['currency'] !== CinetPayService::CURRENCY) {
+            if ($check['amount'] < $payment->amount || $check['currency'] !== PaystackService::CURRENCY) {
                 $payment->update(['status' => 'mismatch']);
                 Log::critical('Payment amount or currency does not match', [
                     'payment_id' => $payment->id,
@@ -182,20 +201,21 @@ class PaymentService
         Log::critical('Online payment received for a closed order, a refund is due', ['order_id' => $order->id, 'payment_id' => $payment->id]);
     }
 
-    private function start(array $attributes, string $description, string $returnUrl): array
+    private function start(array $attributes, string $email, string $returnUrl, array $channels, ?string $subaccount = null): array
     {
-        // Stored before calling CinetPay, so a fast notification always finds its payment.
+        // Stored before calling Paystack, so a fast notification always finds its payment.
         $payment = Payment::create($attributes + [
             'status' => 'pending',
             'transaction_id' => 'AG'.Str::upper(Str::random(18)),
         ]);
 
-        $result = $this->cinetPay->initiatePayment(
-            transactionId: $payment->transaction_id,
+        $result = $this->paystack->initiatePayment(
+            reference: $payment->transaction_id,
             amount: $payment->amount,
-            description: $description,
+            email: $email,
             returnUrl: $returnUrl,
-            notifyUrl: route('client.payment.notify'),
+            channels: $channels,
+            subaccount: $subaccount,
         );
 
         if (! $result['success']) {

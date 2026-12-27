@@ -23,9 +23,10 @@ return [
         ],
     ],
 
-    'cinetpay' => [
-        'api_key' => env('CINETPAY_API_KEY'),
-        'site_id' => env('CINETPAY_SITE_ID'),
+    'paystack' => [
+        'secret_key' => env('PAYSTACK_SECRET_KEY'),
+        'webhook_secret' => env('PAYSTACK_WEBHOOK_SECRET'),
+        'receipt_email' => env('PAYSTACK_RECEIPT_EMAIL') ?: env('MAIL_FROM_ADDRESS', 'hello@example.com'),
     ],
 
 ];

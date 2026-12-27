@@ -6,6 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Models\Payment;
 use App\Models\Plan;
 use App\Services\PaymentService;
+use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class SubscriptionController extends Controller
 {
@@ -15,8 +17,8 @@ class SubscriptionController extends Controller
     {
         $restaurant = auth()->user()->restaurant;
 
-        // Covers the return from CinetPay when its notification is late.
-        $pending = Payment::where('status', 'pending')
+        // Covers the return from Paystack when its notification is late.
+        $pending = Payment::whereIn('status', Payment::OPEN)
             ->whereHas('subscription', fn ($query) => $query->where('restaurant_id', $restaurant->id))
             ->where('created_at', '>=', now()->subDay())
             ->latest('id')
@@ -34,11 +36,12 @@ class SubscriptionController extends Controller
         ]);
     }
 
-    public function store(Plan $plan)
+    public function store(Request $request, Plan $plan)
     {
         abort_unless($plan->is_active, 404);
+        $months = (int) $request->validate(['months' => ['required', Rule::in([1, Plan::YEAR])]])['months'];
 
-        $result = $this->payments->startForSubscription(auth()->user()->restaurant, $plan);
+        $result = $this->payments->startForSubscription($request->user()->restaurant, $plan, $months, $request->user()->email);
 
         return response()->json($result, $result['success'] ? 200 : 503);
     }

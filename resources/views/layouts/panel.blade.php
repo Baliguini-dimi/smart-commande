@@ -56,6 +56,8 @@
         <main id="contenu" class="px-4 py-6 md:px-8">
             @if($restaurant && ! $user->role->isPlatform() && ! $restaurant->hasActiveSubscription())
                 <p class="mb-5 border-l-4 border-piment bg-brume p-3"><strong>L'abonnement est arrêté :</strong> les clients ne peuvent plus commander. @can('subscription.manage')<a class="font-semibold text-bissap underline" href="{{ route('gerant.subscription') }}">Choisir un forfait</a>@else Prévenez le propriétaire.@endcan</p>
+            @elseif($restaurant && $user->can('subscription.manage') && ! request()->routeIs('gerant.subscription') && ($restaurant->isOnTrial() || $restaurant->subscription_expires_at->lt(now()->addDays(7))))
+                <p class="mb-5 border-l-4 border-banane bg-brume p-3"><strong>{{ $restaurant->isOnTrial() ? 'Essai gratuit' : 'Abonnement' }} jusqu'au {{ $restaurant->subscription_expires_at->format('d/m/Y') }}.</strong> <a class="font-semibold text-bissap underline" href="{{ route('gerant.subscription') }}">{{ $restaurant->isOnTrial() ? 'Voir les forfaits' : 'Renouveler' }}</a></p>
             @endif
             @foreach(['success' => 'border-feuille', 'info' => 'border-banane', 'status' => 'border-feuille'] as $type => $border)
                 @if(is_string(session($type)) && ! in_array(session($type), ['profile-updated', 'password-updated']))<p class="mb-5 border-l-4 {{ $border }} bg-brume p-3 font-semibold" role="status">{{ session($type) }}</p>@endif

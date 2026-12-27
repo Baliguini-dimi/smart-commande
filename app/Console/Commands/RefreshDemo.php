@@ -23,7 +23,7 @@ class RefreshDemo extends Command
         'payments' => ['created_at', 'updated_at'],
         'cash_sessions' => ['opened_at', 'closed_at', 'created_at', 'updated_at'],
         'activity_logs' => ['created_at'],
-        'restaurants' => ['subscription_expires_at'],
+        'restaurants' => ['subscription_expires_at', 'trial_ends_at'],
         'subscriptions' => ['starts_at', 'expires_at', 'created_at', 'updated_at'],
         'reservations' => ['reserved_at'],
     ];

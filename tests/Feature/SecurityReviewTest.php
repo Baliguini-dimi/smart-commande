@@ -11,12 +11,13 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Tests\Concerns\CreatesRestaurant;
+use Tests\Concerns\FakesPaystack;
 use Tests\TestCase;
 
 /** One test per weakness found by the security review of 26 December 2026. */
 class SecurityReviewTest extends TestCase
 {
-    use CreatesRestaurant, RefreshDatabase;
+    use CreatesRestaurant, FakesPaystack, RefreshDatabase;
 
     private function plan(int $price, int $tables = 100): Plan
     {
@@ -79,8 +80,8 @@ class SecurityReviewTest extends TestCase
     public function test_a_cancelled_order_cannot_be_paid_online(): void
     {
         Http::preventStrayRequests();
-        config(['services.cinetpay.api_key' => 'test-key', 'services.cinetpay.site_id' => 'test-site']);
-        $order = $this->createOrder($this->createRestaurant(), 'wave');
+        $this->usePaystack();
+        $order = $this->createOrder($this->createOnlineRestaurant(), 'wave');
         $order->update(['status' => 'cancelled']);
 
         $this->postJson("/menu/payment/{$order->public_id}/initiate")->assertStatus(409);
@@ -89,14 +90,14 @@ class SecurityReviewTest extends TestCase
 
     public function test_an_online_payment_after_the_till_is_reported_to_the_manager(): void
     {
-        Http::fake(['*/payment/check' => Http::response(['code' => '00', 'data' => ['status' => 'ACCEPTED', 'amount' => '3000', 'currency' => 'XOF']])]);
-        config(['services.cinetpay.api_key' => 'test-key', 'services.cinetpay.site_id' => 'test-site']);
+        $this->usePaystack();
+        Http::fake(['*/transaction/verify/*' => Http::response($this->paystackAnswer('AGLATE', 'success'))]);
         $restaurant = $this->createRestaurant();
         $order = $this->createOrder($restaurant, 'wave');
         $order->payments()->create(['amount' => 3000, 'method' => 'wave', 'status' => 'pending', 'transaction_id' => 'AGLATE']);
         $order->update(['payment_status' => 'paid', 'paid_at' => now()]);
 
-        $this->post('/menu/payment/notify', ['cpm_trans_id' => 'AGLATE'])->assertOk();
+        $this->paystackWebhook('AGLATE')->assertOk();
 
         $this->assertDatabaseHas('activity_logs', ['action' => 'payment.refund_due', 'restaurant_id' => $restaurant->id]);
     }

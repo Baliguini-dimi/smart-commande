@@ -3,6 +3,7 @@
 use App\Http\Controllers\Admin;
 use App\Http\Controllers\Client;
 use App\Http\Controllers\Gerant;
+use App\Http\Controllers\PaystackWebhookController;
 use App\Http\Controllers\ProfileController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -108,6 +109,7 @@ Route::middleware(['auth', 'can:platform.view', 'two-factor'])->prefix('admin')-
         Route::patch('/users/{user}/toggle', [Admin\UserController::class, 'toggle'])->name('users.toggle');
         Route::put('/plans/{plan}', [Admin\PlanController::class, 'update'])->name('plans.update');
         Route::patch('/restaurants/{restaurant}/toggle', [Admin\RestaurantController::class, 'toggle'])->name('restaurants.toggle');
+        Route::put('/restaurants/{restaurant}/payment-account', [Admin\RestaurantController::class, 'paymentAccount'])->name('restaurants.paymentAccount');
         Route::post('/restaurants/{restaurant}/subscription', [Admin\RestaurantController::class, 'subscribe'])->name('restaurants.subscribe');
     });
 });
@@ -117,6 +119,10 @@ Route::prefix('r/{slug}')->name('public.')->middleware('throttle:client-actions'
     Route::post('/order', [Client\MenuController::class, 'placeRemoteOrder'])->name('order');
     Route::post('/reservation', [Client\ReservationController::class, 'store'])->name('reservation');
 });
+
+Route::post('/paystack/webhook', PaystackWebhookController::class)
+    ->middleware('throttle:payment-notify')
+    ->name('paystack.webhook');
 
 // Customer side, opened from the QR code
 Route::prefix('menu')->name('client.')->group(function () {
@@ -130,10 +136,6 @@ Route::prefix('menu')->name('client.')->group(function () {
 
     Route::middleware('throttle:client-status')->group(function () {
         Route::get('/order/{order:public_id}/status', [Client\MenuController::class, 'orderStatus'])->name('order.status');
-        Route::match(['get', 'post'], '/payment/{order:public_id}/return', [Client\PaymentController::class, 'return'])->name('payment.return');
+        Route::get('/payment/{order:public_id}/return', [Client\PaymentController::class, 'return'])->name('payment.return');
     });
-
-    Route::post('/payment/notify', [Client\PaymentController::class, 'notify'])
-        ->middleware('throttle:payment-notify')
-        ->name('payment.notify');
 });
