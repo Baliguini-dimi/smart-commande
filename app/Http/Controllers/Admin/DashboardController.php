@@ -32,7 +32,8 @@ class DashboardController extends Controller
             'expiring' => Restaurant::with('user')->where('is_active', true)
                 ->whereBetween('subscription_expires_at', [now()->subDays(15), now()->addDays(10)])
                 ->orderBy('subscription_expires_at')->take(10)->get(),
-            'plans' => Plan::withCount('restaurants')->orderBy('price_monthly')->get(),
+            'plans' => Plan::withCount('restaurants')->orderByDesc('is_active')->orderBy('price_monthly')->get(),
+            'trialPlan' => Plan::forTrial(),
         ]);
     }
 }
