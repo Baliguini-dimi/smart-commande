@@ -29,7 +29,7 @@ La double authentification est obligatoire pour le support et l'administrateur, 
 
 ## Prérequis
 
-- PHP 8.3 ou plus (8.4 conseillé) avec `curl`, `exif`, `fileinfo`, `gd`, `intl`, `mbstring`, `openssl`, `sodium`, `zip`, et `pdo_sqlite` ou `pdo_mysql`
+- PHP 8.4.1 ou plus avec `curl`, `exif`, `fileinfo`, `gd`, `intl`, `mbstring`, `openssl`, `sodium`, `zip`, et `pdo_sqlite` ou `pdo_mysql`
 - Composer 2 et Node.js 20.19 ou plus
 - SQLite pour le développement, MySQL ou MariaDB pour la production
 
