@@ -1,6 +1,6 @@
 # Passation
 
-Vérifié le 27 décembre 2026 au commit `fe9d301`.
+Vérifié le 27 décembre 2026 au commit `786da93`, avec l'écran des forfaits ajouté juste après.
 
 Ce document suffit pour comprendre le code et le faire évoluer. Il se complète par :
 
@@ -129,6 +129,7 @@ flowchart LR
 9. **Les jours d'essai ne se convertissent pas.** Un changement de forfait convertit les jours payés, jamais les jours offerts.
 10. **Une page n'a ni script en ligne, ni ressource d'un autre domaine.** La politique de contenu les bloque. Les données passent par le composant `x-data` (`resources/views/components/data.blade.php`), les polices sont hébergées avec le site. `unsafe-eval` est autorisé parce qu'Alpine en a besoin.
 11. **Le rôle ne se remplit jamais depuis un formulaire** sans passer par `Role::manageableRoles()`.
+12. **Un forfait ne se supprime pas.** Il se retire de la vente, et il en reste toujours un.
 
 | Règle | Tests, dans `tests/Feature` sauf mention |
 |---|---|
@@ -139,6 +140,7 @@ flowchart LR
 | 7 | `SecurityReviewTest` |
 | 10 | `AdminAndSecurityTest` |
 | 11 | `AdminAndSecurityTest`, `tests/Unit/RoleTest.php` |
+| 12 | `PlanTest` |
 | 4 et 8 | Aucun. À relire avec attention |
 
 ## 6. Faire évoluer le projet
@@ -169,7 +171,7 @@ Si le client dépose lui-même la donnée, ajouter un contrôleur dans `Client`,
 
 | Commande | Ce qu'elle vérifie | Dernier résultat |
 |---|---|---|
-| `php artisan test` | 106 tests, sur une base SQLite en mémoire | Réussis le 27 décembre 2026 |
+| `php artisan test` | 112 tests, sur une base SQLite en mémoire | Réussis le 27 décembre 2026 |
 | `vendor/bin/pint --test` | Formatage | Réussi le 27 décembre 2026 |
 | `composer audit`, `npm audit` | Failles connues des dépendances | Aucune le 27 décembre 2026 |
 
@@ -187,7 +189,7 @@ GitHub lance les tests et construit l'image de démonstration à chaque pull req
 | Erreur « Vite manifest not found » | L'interface n'est pas construite | `npm run build` |
 | Photos ou QR codes cassés en local | `APP_URL` ne correspond pas à l'adresse ouverte | Mettre l'adresse complète avec son port, puis recharger les données |
 | Extension manquante sous Windows | Le PHP installé par `winget` n'a pas de `php.ini` | Voir les prérequis du README |
-| Aucun forfait, pas d'essai | Une base neuve n'en contient pas | [EXPLOITATION.md](EXPLOITATION.md#créer-les-forfaits), ou le jeu de démonstration en local |
+| Aucun forfait, pas d'essai | Une base neuve n'en contient pas | Les ajouter depuis le tableau de bord de l'administrateur, voir [EXPLOITATION.md](EXPLOITATION.md#créer-les-forfaits), ou le jeu de démonstration en local |
 | Un paiement ne part pas en local | Jèko exige des adresses de retour en HTTPS et n'a pas de mode test | Utiliser les réponses simulées de `tests/Concerns/FakesJeko.php` |
 | Un script marche en local et pas en ligne | La politique de contenu est désactivée quand `APP_ENV=local`, pour le serveur de Vite | Essayer avec `APP_ENV=production` et `npm run build` |
 | Une action répond « La démonstration ne permet pas cette action » | `APP_DEMO` est actif | Normal en démonstration, voir `ProtectDemo` |
@@ -197,7 +199,6 @@ GitHub lance les tests et construit l'image de démonstration à chaque pull req
 | Priorité | Tâche | Pourquoi | Où commencer |
 |---|---|---|---|
 | Haute | Choisir un hébergement durable en HTTPS | Render gratuit efface tout à chaque arrêt | [EXPLOITATION.md](EXPLOITATION.md) |
-| Haute | Créer les forfaits sans ligne de commande | Une base de production neuve n'en a aucun | `app/Http/Controllers/Admin/PlanController.php` |
 | Haute | Faire un premier paiement réel chez Jèko | Jamais essayé | `app/Services/JekoService.php` |
 | Haute | Automatiser les sauvegardes | Rien n'est fourni | [EXPLOITATION.md](EXPLOITATION.md#sauvegarder) |
 | Normale | Prévenir un propriétaire avant la fin de son abonnement par message | Rien n'est envoyé, il doit ouvrir l'application | `routes/console.php` |
@@ -217,7 +218,7 @@ GitHub lance les tests et construit l'image de démonstration à chaque pull req
 | Lancement | Oui | Copie neuve ouverte dans un navigateur |
 | Données de démonstration | Oui | `migrate:fresh --seed` dans la copie neuve |
 | Tests et formatage | Oui | Lancés dans la copie neuve |
-| Création des forfaits | Oui | Commande lancée sur une base vide |
+| Écran des forfaits | Oui | Essayé dans un navigateur sur une base vide, sur ordinateur et à 360 px |
 | Démonstration en ligne | Oui | Pages publiques et écrans de l'équipe ouverts |
 | Installation en production, mise à jour, sauvegarde | Non | Aucun serveur de production |
 | Paiement réel | Non | Aucune clé Jèko dans le projet |

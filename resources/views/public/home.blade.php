@@ -90,8 +90,8 @@
                     </div>
                 @endforeach
             </div>
+            <p class="mt-8 text-lg"><strong>{{ App\Services\SubscriptionService::TRIAL_DAYS }} jours d'essai gratuit</strong>, sans carte ni paiement.</p>
         @endif
-        <p class="mt-8 text-lg"><strong>{{ App\Services\SubscriptionService::TRIAL_DAYS }} jours d'essai gratuit</strong>, sans carte ni paiement.</p>
         <a class="btn-principal mt-4" href="{{ route('register') }}">Ouvrir un compte restaurant</a>
     </div>
 </section>

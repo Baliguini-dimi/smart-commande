@@ -107,6 +107,8 @@ Route::middleware(['auth', 'can:platform.view', 'two-factor'])->prefix('admin')-
         Route::get('/users', [Admin\UserController::class, 'index'])->name('users.index');
         Route::post('/users', [Admin\UserController::class, 'store'])->name('users.store');
         Route::patch('/users/{user}/toggle', [Admin\UserController::class, 'toggle'])->name('users.toggle');
+        Route::post('/plans', [Admin\PlanController::class, 'store'])->name('plans.store');
+        Route::patch('/plans/{plan}/toggle', [Admin\PlanController::class, 'toggle'])->name('plans.toggle');
         Route::put('/plans/{plan}', [Admin\PlanController::class, 'update'])->name('plans.update');
         Route::patch('/restaurants/{restaurant}/toggle', [Admin\RestaurantController::class, 'toggle'])->name('restaurants.toggle');
         Route::post('/restaurants/{restaurant}/subscription', [Admin\RestaurantController::class, 'subscribe'])->name('restaurants.subscribe');
