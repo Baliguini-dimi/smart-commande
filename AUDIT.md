@@ -20,7 +20,7 @@ Charge mesurée sur le PC de développement, avec MariaDB, 30 000 commandes et h
 
 Ces visiteurs enchaînent les pages sans pause, ce qui dépasse un usage normal. Cinquante commandes envoyées au même instant ont toutes été acceptées, avec des numéros différents. Sur une connexion simulée à 400 kbit/s, avec compression, la carte est utilisable en 1,7 s.
 
-Reste à faire : essayer CinetPay avec de vraies clés, refaire la mesure sur le serveur choisi, vérifier les réglages de production.
+Depuis, CinetPay a été retiré au profit de Jèko, pour les abonnements seulement. Reste à faire : essayer Jèko avec de vraies clés, refaire la mesure sur le serveur choisi, vérifier les réglages de production.
 
 ## 1. Verdict
 
