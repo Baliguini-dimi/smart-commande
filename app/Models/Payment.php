@@ -6,20 +6,15 @@ use Illuminate\Database\Eloquent\Model;
 
 class Payment extends Model
 {
-    /** States that a later answer from Paystack may still change. */
+    /** States that a later answer from Jèko may still change. */
     public const OPEN = ['pending', 'failed'];
 
     protected $fillable = [
         'order_id', 'subscription_id', 'amount', 'method',
-        'status', 'transaction_id', 'cinetpay_ref', 'cash_session_id', 'received_by',
+        'status', 'transaction_id', 'provider_ref', 'cash_session_id', 'received_by',
     ];
 
     protected $casts = ['amount' => 'integer'];
-
-    public function isOpen(): bool
-    {
-        return in_array($this->status, self::OPEN, true);
-    }
 
     public function order()
     {

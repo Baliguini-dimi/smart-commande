@@ -28,9 +28,9 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->authenticateSessions();
         $middleware->web(append: [EnsureActiveAccount::class, ProtectDemo::class]);
 
-        // Called by the servers of Paystack, without our CSRF token. The signature is checked instead.
+        // Called by the servers of Jèko, without our CSRF token. The signature is checked instead.
         $middleware->validateCsrfTokens(except: [
-            'paystack/webhook',
+            'jeko/webhook',
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

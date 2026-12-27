@@ -11,15 +11,15 @@ class CheckPendingPayments extends Command
 {
     protected $signature = 'payments:check {--hours=1 : Age of the oldest payment to check}';
 
-    protected $description = 'Read the unfinished online payments back from Paystack';
+    protected $description = 'Read the unfinished online payments back from Jèko';
 
     public function handle(PaymentService $payments): int
     {
         $settled = 0;
 
-        // A failed attempt may still succeed: the customer can try again on the same Paystack page.
+        // A failed attempt is read again too, in case the customer tried a second time on the same page.
         Payment::whereIn('status', Payment::OPEN)
-            ->whereNotNull('transaction_id')
+            ->whereNotNull('provider_ref')
             ->whereBetween('created_at', [now()->subHours((int) $this->option('hours')), now()->subMinutes(2)])
             ->chunkById(100, function ($chunk) use ($payments, &$settled) {
                 foreach ($chunk as $payment) {

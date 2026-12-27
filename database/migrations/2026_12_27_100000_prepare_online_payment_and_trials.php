@@ -14,14 +14,16 @@ return new class extends Migration
 
         Schema::table('restaurants', function (Blueprint $table) {
             $table->timestamp('trial_ends_at')->nullable()->after('subscription_expires_at');
-            // Online orders are paid to this Paystack account, never to the platform.
-            $table->string('paystack_subaccount', 60)->nullable()->after('trial_ends_at');
         });
+
+        // Never filled until now. Holds the identifier given by the payment provider.
+        Schema::table('payments', fn (Blueprint $table) => $table->renameColumn('cinetpay_ref', 'provider_ref'));
     }
 
     public function down(): void
     {
-        Schema::table('restaurants', fn (Blueprint $table) => $table->dropColumn(['trial_ends_at', 'paystack_subaccount']));
+        Schema::table('payments', fn (Blueprint $table) => $table->renameColumn('provider_ref', 'cinetpay_ref'));
+        Schema::table('restaurants', fn (Blueprint $table) => $table->dropColumn('trial_ends_at'));
         Schema::table('subscriptions', fn (Blueprint $table) => $table->dropColumn('months'));
     }
 };

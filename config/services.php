@@ -23,10 +23,11 @@ return [
         ],
     ],
 
-    'paystack' => [
-        'secret_key' => env('PAYSTACK_SECRET_KEY'),
-        'webhook_secret' => env('PAYSTACK_WEBHOOK_SECRET'),
-        'receipt_email' => env('PAYSTACK_RECEIPT_EMAIL') ?: env('MAIL_FROM_ADDRESS', 'hello@example.com'),
+    'jeko' => [
+        'api_key' => env('JEKO_API_KEY'),
+        'api_key_id' => env('JEKO_API_KEY_ID'),
+        'store_id' => env('JEKO_STORE_ID'),
+        'webhook_secret' => env('JEKO_WEBHOOK_SECRET'),
     ],
 
 ];

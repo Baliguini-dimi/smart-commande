@@ -11,6 +11,7 @@ use App\Models\Payment;
 use App\Models\Plan;
 use App\Models\Restaurant;
 use App\Models\User;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
@@ -18,61 +19,47 @@ use Illuminate\Validation\ValidationException;
 
 class PaymentService
 {
-    /** Paystack does not offer Moov Money in Côte d'Ivoire. */
-    private const ONLINE = [PaymentMethod::Wave, PaymentMethod::OrangeMoney, PaymentMethod::Mtn];
-
     public function __construct(
-        private PaystackService $paystack,
+        private JekoService $jeko,
         private SubscriptionService $subscriptions,
     ) {}
 
-    /** Without its own Paystack account, the restaurant is paid at the till: the platform never holds its money. */
+    /**
+     * Closed for now: the money of an order belongs to the restaurant, and this account is the platform's.
+     * Paying each restaurant directly needs the Service Provider programme of Jèko.
+     */
     public function acceptsOnline(Order $order): bool
     {
-        return $this->paystack->isConfigured()
-            && filled($order->restaurant->paystack_subaccount)
-            && in_array(PaymentMethod::tryFrom($order->payment_method), self::ONLINE, true);
+        return false;
     }
 
     public function startForOrder(Order $order): array
     {
-        if (! $this->acceptsOnline($order)) {
-            return ['success' => false, 'message' => 'Ce restaurant ne reçoit pas les paiements en ligne. Vous réglez sur place.'];
-        }
-
-        return $this->start(
-            ['order_id' => $order->id, 'method' => $order->payment_method, 'amount' => $order->total_amount],
-            // Shown to the customer by Paystack, hence the address of the platform and not of a person.
-            config('services.paystack.receipt_email'),
-            route('client.payment.return', $order),
-            ['mobile_money'],
-            $order->restaurant->paystack_subaccount,
-        );
+        return ['success' => false, 'message' => 'Ce restaurant ne reçoit pas les paiements en ligne. Vous réglez sur place.'];
     }
 
-    public function startForSubscription(Restaurant $restaurant, Plan $plan, int $months, string $email): array
+    public function startForSubscription(Restaurant $restaurant, Plan $plan, int $months, PaymentMethod $method): array
     {
         $subscription = $this->subscriptions->createPending($restaurant, $plan, $months);
 
         return $this->start(
-            ['subscription_id' => $subscription->id, 'method' => 'mobile_money', 'amount' => $plan->priceFor($months)],
-            $email,
+            ['subscription_id' => $subscription->id, 'method' => $method->value, 'amount' => $plan->priceFor($months)],
+            $method,
             route('gerant.subscription'),
-            ['mobile_money', 'card'],
         );
     }
 
     /**
-     * Settles a payment from Paystack's own answer, never from the incoming request.
+     * Settles a payment from Jèko's own answer, never from the incoming request.
      * Safe to call several times: a successful payment is final.
      */
     public function refresh(Payment $payment): Payment
     {
-        if ($payment->status === 'success' || ! $payment->transaction_id) {
+        if ($payment->status === 'success' || ! $payment->provider_ref) {
             return $payment;
         }
 
-        $check = $this->paystack->verifyPayment($payment->transaction_id);
+        $check = $this->jeko->verifyPayment($payment->provider_ref, $payment->transaction_id);
 
         if ($check === null) {
             return $payment;
@@ -85,7 +72,7 @@ class PaymentService
                 return $payment;
             }
 
-            if (in_array($check['status'], ['failed', 'reversed'], true)) {
+            if ($check['status'] === 'error') {
                 $payment->update(['status' => 'failed']);
 
                 return $payment;
@@ -95,7 +82,7 @@ class PaymentService
                 return $payment;
             }
 
-            if ($check['amount'] < $payment->amount || $check['currency'] !== PaystackService::CURRENCY) {
+            if ($check['amount'] < $payment->amount || $check['currency'] !== JekoService::CURRENCY) {
                 $payment->update(['status' => 'mismatch']);
                 Log::critical('Payment amount or currency does not match', [
                     'payment_id' => $payment->id,
@@ -201,27 +188,17 @@ class PaymentService
         Log::critical('Online payment received for a closed order, a refund is due', ['order_id' => $order->id, 'payment_id' => $payment->id]);
     }
 
-    private function start(array $attributes, string $email, string $returnUrl, array $channels, ?string $subaccount = null): array
+    private function start(array $attributes, PaymentMethod $method, string $returnUrl): array
     {
-        // Stored before calling Paystack, so a fast notification always finds its payment.
+        // Stored before calling Jèko, so a fast notification always finds its payment.
         $payment = Payment::create($attributes + [
             'status' => 'pending',
             'transaction_id' => 'AG'.Str::upper(Str::random(18)),
         ]);
 
-        $result = $this->paystack->initiatePayment(
-            reference: $payment->transaction_id,
-            amount: $payment->amount,
-            email: $email,
-            returnUrl: $returnUrl,
-            channels: $channels,
-            subaccount: $subaccount,
-        );
+        $result = $this->jeko->initiatePayment($payment->transaction_id, (int) $payment->amount, $method, $returnUrl);
+        $payment->update($result['success'] ? ['provider_ref' => $result['provider_ref']] : ['status' => 'failed']);
 
-        if (! $result['success']) {
-            $payment->update(['status' => 'failed']);
-        }
-
-        return $result;
+        return Arr::except($result, 'provider_ref');
     }
 }

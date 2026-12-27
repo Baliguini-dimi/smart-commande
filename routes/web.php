@@ -3,7 +3,7 @@
 use App\Http\Controllers\Admin;
 use App\Http\Controllers\Client;
 use App\Http\Controllers\Gerant;
-use App\Http\Controllers\PaystackWebhookController;
+use App\Http\Controllers\JekoWebhookController;
 use App\Http\Controllers\ProfileController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -109,7 +109,6 @@ Route::middleware(['auth', 'can:platform.view', 'two-factor'])->prefix('admin')-
         Route::patch('/users/{user}/toggle', [Admin\UserController::class, 'toggle'])->name('users.toggle');
         Route::put('/plans/{plan}', [Admin\PlanController::class, 'update'])->name('plans.update');
         Route::patch('/restaurants/{restaurant}/toggle', [Admin\RestaurantController::class, 'toggle'])->name('restaurants.toggle');
-        Route::put('/restaurants/{restaurant}/payment-account', [Admin\RestaurantController::class, 'paymentAccount'])->name('restaurants.paymentAccount');
         Route::post('/restaurants/{restaurant}/subscription', [Admin\RestaurantController::class, 'subscribe'])->name('restaurants.subscribe');
     });
 });
@@ -120,9 +119,9 @@ Route::prefix('r/{slug}')->name('public.')->middleware('throttle:client-actions'
     Route::post('/reservation', [Client\ReservationController::class, 'store'])->name('reservation');
 });
 
-Route::post('/paystack/webhook', PaystackWebhookController::class)
+Route::post('/jeko/webhook', JekoWebhookController::class)
     ->middleware('throttle:payment-notify')
-    ->name('paystack.webhook');
+    ->name('jeko.webhook');
 
 // Customer side, opened from the QR code
 Route::prefix('menu')->name('client.')->group(function () {

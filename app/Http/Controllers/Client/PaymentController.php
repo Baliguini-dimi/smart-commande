@@ -41,7 +41,7 @@ class PaymentController extends Controller
         ]);
     }
 
-    /** Opening this page proves nothing: the state is read back from Paystack. */
+    /** Opening this page proves nothing: the state is read back from Jèko. */
     public function return(Order $order)
     {
         $payment = $order->payments()->latest('id')->first();

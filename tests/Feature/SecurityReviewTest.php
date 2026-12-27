@@ -11,13 +11,13 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Tests\Concerns\CreatesRestaurant;
-use Tests\Concerns\FakesPaystack;
+use Tests\Concerns\FakesJeko;
 use Tests\TestCase;
 
 /** One test per weakness found by the security review of 26 December 2026. */
 class SecurityReviewTest extends TestCase
 {
-    use CreatesRestaurant, FakesPaystack, RefreshDatabase;
+    use CreatesRestaurant, FakesJeko, RefreshDatabase;
 
     private function plan(int $price, int $tables = 100): Plan
     {
@@ -80,8 +80,8 @@ class SecurityReviewTest extends TestCase
     public function test_a_cancelled_order_cannot_be_paid_online(): void
     {
         Http::preventStrayRequests();
-        $this->usePaystack();
-        $order = $this->createOrder($this->createOnlineRestaurant(), 'wave');
+        $this->useJeko();
+        $order = $this->createOrder($this->createRestaurant(), 'wave');
         $order->update(['status' => 'cancelled']);
 
         $this->postJson("/menu/payment/{$order->public_id}/initiate")->assertStatus(409);
@@ -90,14 +90,14 @@ class SecurityReviewTest extends TestCase
 
     public function test_an_online_payment_after_the_till_is_reported_to_the_manager(): void
     {
-        $this->usePaystack();
-        Http::fake(['*/transaction/verify/*' => Http::response($this->paystackAnswer('AGLATE', 'success'))]);
+        $this->useJeko();
+        Http::fake(['*/payment_requests/*' => Http::response($this->jekoAnswer('AGLATE', 'success'))]);
         $restaurant = $this->createRestaurant();
         $order = $this->createOrder($restaurant, 'wave');
-        $order->payments()->create(['amount' => 3000, 'method' => 'wave', 'status' => 'pending', 'transaction_id' => 'AGLATE']);
+        $this->onlinePayment($order, 'AGLATE');
         $order->update(['payment_status' => 'paid', 'paid_at' => now()]);
 
-        $this->paystackWebhook('AGLATE')->assertOk();
+        $this->jekoWebhook('AGLATE')->assertOk();
 
         $this->assertDatabaseHas('activity_logs', ['action' => 'payment.refund_due', 'restaurant_id' => $restaurant->id]);
     }

@@ -50,7 +50,7 @@
             <div x-show="payment !== 'paid' && payment !== 'refunded' && status !== 'cancelled'">
                 @if($order->payment_method !== 'cash' && $mobilePayment)
                     <button type="button" class="btn-principal w-full text-lg" @click="pay()" :disabled="paying">Payer <x-money :amount="$order->total_amount"/> par {{ App\Enums\PaymentMethod::from($order->payment_method)->label() }}</button>
-                    <p class="mt-2 text-sm text-cendre">Paiement sur la page sécurisée de Paystack. Vous pouvez aussi régler {{ $order->type === 'delivery' ? 'au livreur' : 'à la caisse' }}.</p>
+                    <p class="mt-2 text-sm text-cendre">Paiement sur la page sécurisée de Jèko. Vous pouvez aussi régler {{ $order->type === 'delivery' ? 'au livreur' : 'à la caisse' }}.</p>
                 @else
                     <p class="bg-brume p-4">{{ $order->type === 'delivery' ? 'Vous réglez au livreur' : 'Vous réglez à la caisse' }}, {{ $order->payment_method === 'cash' ? 'en espèces' : 'par '.App\Enums\PaymentMethod::from($order->payment_method)->label() }}.</p>
                 @endif
