@@ -8,16 +8,16 @@ use App\Http\Requests\Client\StoreRemoteOrderRequest;
 use App\Models\Order;
 use App\Models\Restaurant;
 use App\Models\RestaurantTable;
-use App\Services\CinetPayService;
 use App\Services\MenuPresenter;
 use App\Services\OrderService;
+use App\Services\PaymentService;
 
 class MenuController extends Controller
 {
     public function __construct(
         private OrderService $orders,
         private MenuPresenter $menu,
-        private CinetPayService $cinetPay,
+        private PaymentService $payments,
     ) {}
 
     /** Opened from the QR code of a table. */
@@ -78,7 +78,7 @@ class MenuController extends Controller
     {
         return view('client.track', [
             'order' => $order->load('orderItems', 'restaurant'),
-            'mobilePayment' => $this->cinetPay->isConfigured(),
+            'mobilePayment' => $this->payments->acceptsOnline($order),
         ]);
     }
 

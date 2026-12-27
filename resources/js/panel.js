@@ -51,10 +51,12 @@ export default (Alpine) => {
     Alpine.data('abonnement', () => ({
         busy: false,
         error: '',
+        months: 1,
+        method: 'wave',
         async subscribe(plan) {
             this.busy = true;
             const { base } = JSON.parse(document.getElementById('donnees').textContent);
-            const result = await postJson(`${base}/${plan}`, {});
+            const result = await postJson(`${base}/${plan}`, { months: this.months, method: this.method });
             if (result.ok && result.data.payment_url) { window.location.href = result.data.payment_url; return; }
             this.busy = false;
             this.error = result.message;

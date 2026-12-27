@@ -23,9 +23,11 @@ return [
         ],
     ],
 
-    'cinetpay' => [
-        'api_key' => env('CINETPAY_API_KEY'),
-        'site_id' => env('CINETPAY_SITE_ID'),
+    'jeko' => [
+        'api_key' => env('JEKO_API_KEY'),
+        'api_key_id' => env('JEKO_API_KEY_ID'),
+        'store_id' => env('JEKO_STORE_ID'),
+        'webhook_secret' => env('JEKO_WEBHOOK_SECRET'),
     ],
 
 ];

@@ -3,6 +3,7 @@
 use App\Http\Controllers\Admin;
 use App\Http\Controllers\Client;
 use App\Http\Controllers\Gerant;
+use App\Http\Controllers\JekoWebhookController;
 use App\Http\Controllers\ProfileController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -118,6 +119,10 @@ Route::prefix('r/{slug}')->name('public.')->middleware('throttle:client-actions'
     Route::post('/reservation', [Client\ReservationController::class, 'store'])->name('reservation');
 });
 
+Route::post('/jeko/webhook', JekoWebhookController::class)
+    ->middleware('throttle:payment-notify')
+    ->name('jeko.webhook');
+
 // Customer side, opened from the QR code
 Route::prefix('menu')->name('client.')->group(function () {
     Route::get('/{slug}/table/{tableNumber}/{code?}', [Client\MenuController::class, 'show'])->name('menu');
@@ -130,10 +135,6 @@ Route::prefix('menu')->name('client.')->group(function () {
 
     Route::middleware('throttle:client-status')->group(function () {
         Route::get('/order/{order:public_id}/status', [Client\MenuController::class, 'orderStatus'])->name('order.status');
-        Route::match(['get', 'post'], '/payment/{order:public_id}/return', [Client\PaymentController::class, 'return'])->name('payment.return');
+        Route::get('/payment/{order:public_id}/return', [Client\PaymentController::class, 'return'])->name('payment.return');
     });
-
-    Route::post('/payment/notify', [Client\PaymentController::class, 'notify'])
-        ->middleware('throttle:payment-notify')
-        ->name('payment.notify');
 });

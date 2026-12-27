@@ -21,6 +21,7 @@ class Restaurant extends Model
 
     protected $casts = [
         'subscription_expires_at' => 'datetime',
+        'trial_ends_at' => 'datetime',
         'is_active' => 'boolean',
         'accepts_takeaway' => 'boolean',
         'accepts_delivery' => 'boolean',
@@ -123,6 +124,14 @@ class Restaurant extends Model
     public function scopeOpenToPublic(Builder $query): void
     {
         $query->where('is_active', true)->where('subscription_expires_at', '>', now());
+    }
+
+    /** Any paid period moves the end date, which closes the trial. */
+    public function isOnTrial(): bool
+    {
+        return $this->hasActiveSubscription()
+            && $this->trial_ends_at !== null
+            && $this->trial_ends_at->equalTo($this->subscription_expires_at);
     }
 
     public function hasActiveSubscription(): bool

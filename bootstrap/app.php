@@ -28,11 +28,9 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->authenticateSessions();
         $middleware->web(append: [EnsureActiveAccount::class, ProtectDemo::class]);
 
-        // CinetPay calls these from its own servers or pages, without our CSRF token.
-        // Neither trusts the request: the payment state is read back from CinetPay.
+        // Called by the servers of Jèko, without our CSRF token. The signature is checked instead.
         $middleware->validateCsrfTokens(except: [
-            'menu/payment/notify',
-            'menu/payment/*/return',
+            'jeko/webhook',
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

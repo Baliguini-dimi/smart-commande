@@ -9,54 +9,41 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Concerns\CreatesRestaurant;
+use Tests\Concerns\FakesJeko;
 use Tests\TestCase;
 
 class PaymentTest extends TestCase
 {
-    use CreatesRestaurant, RefreshDatabase;
+    use CreatesRestaurant, FakesJeko, RefreshDatabase;
 
     protected function setUp(): void
     {
         parent::setUp();
         Http::preventStrayRequests();
-        config(['services.cinetpay.api_key' => 'test-key', 'services.cinetpay.site_id' => 'test-site']);
+        $this->useJeko();
     }
 
     private function pendingPayment(): Payment
     {
         $order = $this->createOrder($this->createRestaurant(), 'wave');
 
-        return $order->payments()->create([
-            'amount' => 3000, 'method' => 'wave', 'status' => 'pending', 'transaction_id' => 'SCTEST',
-        ]);
+        return $this->onlinePayment($order, 'SCTEST');
     }
 
     private function answer(string $status, int $amount = 3000, string $currency = 'XOF'): array
     {
-        return ['code' => '00', 'data' => ['status' => $status, 'amount' => (string) $amount, 'currency' => $currency]];
+        return $this->jekoAnswer('SCTEST', $status, $amount, $currency);
     }
 
     private function notify()
     {
-        return $this->post('/menu/payment/notify', ['cpm_trans_id' => 'SCTEST']);
-    }
-
-    public function test_customer_is_sent_to_the_payment_page(): void
-    {
-        Http::fake(['*/payment' => Http::response(['code' => '201', 'data' => ['payment_url' => 'https://pay.test/x']], 201)]);
-        $order = $this->createOrder($this->createRestaurant(), 'wave');
-
-        $this->postJson("/menu/payment/{$order->public_id}/initiate")
-            ->assertOk()
-            ->assertJson(['payment_url' => 'https://pay.test/x']);
-
-        $this->assertDatabaseHas('payments', ['order_id' => $order->id, 'amount' => 3000, 'status' => 'pending']);
+        return $this->jekoWebhook('SCTEST');
     }
 
     public function test_accepted_payment_marks_the_order_as_paid(): void
     {
         $payment = $this->pendingPayment();
-        Http::fake(['*/payment/check' => Http::response($this->answer('ACCEPTED'))]);
+        Http::fake(['*/payment_requests/id-SCTEST' => Http::response($this->answer('success'))]);
 
         $this->notify()->assertOk();
 
@@ -69,7 +56,7 @@ class PaymentTest extends TestCase
     public function test_wrong_amount_or_currency_is_not_accepted(int $amount, string $currency): void
     {
         $payment = $this->pendingPayment();
-        Http::fake(['*/payment/check' => Http::response($this->answer('ACCEPTED', $amount, $currency))]);
+        Http::fake(['*/payment_requests/id-SCTEST' => Http::response($this->answer('success', $amount, $currency))]);
 
         $this->notify();
 
@@ -86,10 +73,10 @@ class PaymentTest extends TestCase
     {
         $payment = $this->pendingPayment();
         Http::fakeSequence()
-            ->push($this->answer('WAITING_FOR_CUSTOMER'))
+            ->push($this->answer('pending'))
             ->push('unavailable', 503)
             ->pushFailedConnection()
-            ->push($this->answer('REFUSED'));
+            ->push($this->answer('error'));
 
         foreach (['pending', 'pending', 'pending', 'failed'] as $expected) {
             $this->notify()->assertOk();
@@ -100,28 +87,13 @@ class PaymentTest extends TestCase
     public function test_successful_payment_is_final(): void
     {
         $payment = $this->pendingPayment();
-        Http::fakeSequence()->push($this->answer('ACCEPTED'))->push($this->answer('REFUSED'));
+        Http::fakeSequence()->push($this->answer('success'))->push($this->answer('error'));
 
         $this->notify();
         $this->notify()->assertOk();
 
         $this->assertSame('success', $payment->refresh()->status);
         Http::assertSentCount(1);
-    }
-
-    public function test_notification_input_is_checked(): void
-    {
-        $this->post('/menu/payment/notify')->assertStatus(400);
-        $this->post('/menu/payment/notify', ['cpm_trans_id' => ['x']])->assertStatus(400);
-        $this->post('/menu/payment/notify', ['cpm_trans_id' => 'unknown'])->assertNotFound();
-    }
-
-    public function test_missing_keys_do_not_break_the_order(): void
-    {
-        config(['services.cinetpay.api_key' => null]);
-        $order = $this->createOrder($this->createRestaurant(), 'wave');
-
-        $this->postJson("/menu/payment/{$order->public_id}/initiate")->assertStatus(503)->assertJson(['success' => false]);
     }
 
     public function test_manager_can_collect_cash_once(): void
@@ -155,12 +127,12 @@ class PaymentTest extends TestCase
         $plan = Plan::create(['name' => 'Pro', 'price_monthly' => 15000, 'max_tables' => 5, 'max_menus' => 2]);
         $restaurant = $this->createRestaurant(['subscription_expires_at' => now()->addDays(10)]);
         Http::fake([
-            '*/payment' => Http::response(['code' => '201', 'data' => ['payment_url' => 'https://pay.test/x']], 201),
-            '*/payment/check' => Http::response($this->answer('ACCEPTED', 15000)),
+            '*/payment_requests' => Http::response($this->jekoPage()),
+            '*/payment_requests/request-1' => fn () => Http::response($this->jekoAnswer(Payment::sole()->transaction_id, 'success', 15000)),
         ]);
 
         $this->actingAs($restaurant->user);
-        $this->postJson("/dashboard/subscription/{$plan->id}")->assertOk()->assertJson(['payment_url' => 'https://pay.test/x']);
+        $this->postJson("/dashboard/subscription/{$plan->id}", ['months' => 1, 'method' => 'wave'])->assertOk()->assertJson(['payment_url' => 'https://pay.test/x']);
         $this->assertNull($restaurant->refresh()->plan_id);
 
         $this->get('/dashboard/subscription')->assertOk();

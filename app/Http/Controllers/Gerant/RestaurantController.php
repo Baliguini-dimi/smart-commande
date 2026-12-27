@@ -6,11 +6,12 @@ use App\Enums\Role;
 use App\Http\Controllers\Controller;
 use App\Models\Restaurant;
 use App\Services\FileUploadService;
+use App\Services\SubscriptionService;
 use Illuminate\Http\Request;
 
 class RestaurantController extends Controller
 {
-    public function __construct(private FileUploadService $fileUpload) {}
+    public function __construct(private FileUploadService $fileUpload, private SubscriptionService $subscriptions) {}
 
     public function edit()
     {
@@ -58,7 +59,11 @@ class RestaurantController extends Controller
             }
         }
 
-        $restaurant ? $restaurant->update($data) : Restaurant::create($data + ['user_id' => $request->user()->id]);
+        if ($restaurant) {
+            $restaurant->update($data);
+        } else {
+            $this->subscriptions->startTrial(Restaurant::create($data + ['user_id' => $request->user()->id]));
+        }
         array_walk($replaced, fn (?string $path) => $this->fileUpload->delete($path));
 
         return redirect()->route('gerant.dashboard')

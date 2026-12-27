@@ -11,6 +11,7 @@ use App\Models\Payment;
 use App\Models\Plan;
 use App\Models\Restaurant;
 use App\Models\User;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
@@ -19,41 +20,46 @@ use Illuminate\Validation\ValidationException;
 class PaymentService
 {
     public function __construct(
-        private CinetPayService $cinetPay,
+        private JekoService $jeko,
         private SubscriptionService $subscriptions,
     ) {}
 
-    public function startForOrder(Order $order): array
+    /**
+     * Closed for now: the money of an order belongs to the restaurant, and this account is the platform's.
+     * Paying each restaurant directly needs the Service Provider programme of Jèko.
+     */
+    public function acceptsOnline(Order $order): bool
     {
-        return $this->start(
-            ['order_id' => $order->id, 'method' => $order->payment_method, 'amount' => $order->total_amount],
-            'Commande '.$order->id.' '.$order->destination(),
-            route('client.payment.return', $order),
-        );
+        return false;
     }
 
-    public function startForSubscription(Restaurant $restaurant, Plan $plan): array
+    public function startForOrder(Order $order): array
     {
-        $subscription = $this->subscriptions->createPending($restaurant, $plan);
+        return ['success' => false, 'message' => 'Ce restaurant ne reçoit pas les paiements en ligne. Vous réglez sur place.'];
+    }
+
+    public function startForSubscription(Restaurant $restaurant, Plan $plan, int $months, PaymentMethod $method): array
+    {
+        $subscription = $this->subscriptions->createPending($restaurant, $plan, $months);
 
         return $this->start(
-            ['subscription_id' => $subscription->id, 'method' => 'mobile_money', 'amount' => (int) $plan->price_monthly],
-            'Abonnement '.$plan->name,
+            ['subscription_id' => $subscription->id, 'method' => $method->value, 'amount' => $plan->priceFor($months)],
+            $method,
             route('gerant.subscription'),
         );
     }
 
     /**
-     * Settles a payment from CinetPay's own answer, never from the incoming request.
+     * Settles a payment from Jèko's own answer, never from the incoming request.
      * Safe to call several times: a successful payment is final.
      */
     public function refresh(Payment $payment): Payment
     {
-        if ($payment->status === 'success' || ! $payment->transaction_id) {
+        if ($payment->status === 'success' || ! $payment->provider_ref) {
             return $payment;
         }
 
-        $check = $this->cinetPay->verifyPayment($payment->transaction_id);
+        $check = $this->jeko->verifyPayment($payment->provider_ref, $payment->transaction_id);
 
         if ($check === null) {
             return $payment;
@@ -66,17 +72,17 @@ class PaymentService
                 return $payment;
             }
 
-            if ($check['status'] === 'REFUSED') {
+            if ($check['status'] === 'error') {
                 $payment->update(['status' => 'failed']);
 
                 return $payment;
             }
 
-            if ($check['status'] !== 'ACCEPTED') {
+            if ($check['status'] !== 'success') {
                 return $payment;
             }
 
-            if ($check['amount'] < $payment->amount || $check['currency'] !== CinetPayService::CURRENCY) {
+            if ($check['amount'] < $payment->amount || $check['currency'] !== JekoService::CURRENCY) {
                 $payment->update(['status' => 'mismatch']);
                 Log::critical('Payment amount or currency does not match', [
                     'payment_id' => $payment->id,
@@ -182,26 +188,17 @@ class PaymentService
         Log::critical('Online payment received for a closed order, a refund is due', ['order_id' => $order->id, 'payment_id' => $payment->id]);
     }
 
-    private function start(array $attributes, string $description, string $returnUrl): array
+    private function start(array $attributes, PaymentMethod $method, string $returnUrl): array
     {
-        // Stored before calling CinetPay, so a fast notification always finds its payment.
+        // Stored before calling Jèko, so a fast notification always finds its payment.
         $payment = Payment::create($attributes + [
             'status' => 'pending',
             'transaction_id' => 'AG'.Str::upper(Str::random(18)),
         ]);
 
-        $result = $this->cinetPay->initiatePayment(
-            transactionId: $payment->transaction_id,
-            amount: $payment->amount,
-            description: $description,
-            returnUrl: $returnUrl,
-            notifyUrl: route('client.payment.notify'),
-        );
+        $result = $this->jeko->initiatePayment($payment->transaction_id, (int) $payment->amount, $method, $returnUrl);
+        $payment->update($result['success'] ? ['provider_ref' => $result['provider_ref']] : ['status' => 'failed']);
 
-        if (! $result['success']) {
-            $payment->update(['status' => 'failed']);
-        }
-
-        return $result;
+        return Arr::except($result, 'provider_ref');
     }
 }

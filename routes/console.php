@@ -1,8 +1,7 @@
 <?php
 
-use Illuminate\Foundation\Inspiring;
-use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Schedule;
 
-Artisan::command('inspire', function () {
-    $this->comment(Inspiring::quote());
-})->purpose('Display an inspiring quote');
+// Often while the customer is still there, then rarely: most unfinished payments are abandoned.
+Schedule::command('payments:check')->everyFiveMinutes()->withoutOverlapping(30);
+Schedule::command('payments:check --hours=72')->twiceDaily(3, 15)->withoutOverlapping(120);

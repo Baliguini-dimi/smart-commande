@@ -6,7 +6,8 @@ Plateforme de commande pour les restaurants et maquis de Côte d'Ivoire. Le clie
 
 - Commande à table, à emporter ou en livraison, avec options de plat, remarques et zones de livraison
 - Suivi de la commande par le client, appel d'un serveur, réservation
-- Paiement à la caisse (espèces, Wave, Orange Money, MTN MoMo, Moov Money) ou en ligne par CinetPay
+- Paiement à la caisse (espèces, Wave, Orange Money, MTN MoMo, Moov Money)
+- Abonnement au mois ou à l'année, avec 30 jours d'essai, payé en ligne par Jèko (Wave, Orange Money, MTN MoMo, Moov Money)
 - Écran de cuisine, caisse avec ouverture, clôture et écarts, journal des actions
 - Tableaux de bord et statistiques
 - Application installable : la carte déjà ouverte reste lisible sans réseau
@@ -28,7 +29,7 @@ La double authentification est obligatoire pour le support et l'administrateur, 
 
 ## Prérequis
 
-- PHP 8.3 ou plus (8.4 conseillé) avec `curl`, `exif`, `fileinfo`, `gd`, `intl`, `mbstring`, `openssl`, `sodium`, `zip`, et `pdo_sqlite` ou `pdo_mysql`
+- PHP 8.4.1 ou plus avec `curl`, `exif`, `fileinfo`, `gd`, `intl`, `mbstring`, `openssl`, `sodium`, `zip`, et `pdo_sqlite` ou `pdo_mysql`
 - Composer 2 et Node.js 20.19 ou plus
 - SQLite pour le développement, MySQL ou MariaDB pour la production
 
@@ -66,7 +67,7 @@ npm audit
 ## Mise en ligne
 
 1. Sauvegarder la base. Les migrations `2026_12_26_1*` protègent l'historique des ventes et ne s'annulent pas.
-2. Dans `.env` : `APP_ENV=production`, `APP_DEBUG=false`, `APP_URL` en HTTPS, `SESSION_SECURE_COOKIE=true`, la base, le serveur de courrier et les clés CinetPay.
+2. Dans `.env` : `APP_ENV=production`, `APP_DEBUG=false`, `APP_URL` en HTTPS, `SESSION_SECURE_COOKIE=true`, la base, le serveur de courrier et les clés Jèko (voir `docs/PASSATION.md`).
 3. Lancer `composer install --no-dev --optimize-autoloader`, `npm ci`, `npm run build`, `php artisan migrate --force`, `php artisan storage:link` et `php artisan optimize`.
 4. Activer OPcache et la compression. Les règles pour Apache sont dans `public/.htaccess`. Avec nginx, il faut les recopier.
 5. Derrière un proxy ou Cloudflare, déclarer ses adresses avec `trustProxies` dans `bootstrap/app.php`. Sans cela, tous les visiteurs semblent venir de la même adresse et les limites de débit les bloquent ensemble.

@@ -50,7 +50,7 @@ class RestaurantController extends Controller
             $subscription = $subscriptions->createPending(
                 $restaurant, Plan::findOrFail($data['plan_id']), $months, $data['payment_ref'],
             );
-            $subscriptions->activate($subscription, $months);
+            $subscriptions->activate($subscription);
         });
 
         ActivityLog::record('subscription.recorded', "Abonnement de {$data['months']} mois enregistré, référence {$data['payment_ref']}", $restaurant->id);

@@ -23,7 +23,7 @@ Le dossier `Gerant` contient tous les écrans du restaurant, quel que soit le r�
 ## Règles à ne pas casser
 
 1. **Le prix vient du serveur.** `OrderService` relit plats, options et frais. Le navigateur n'envoie que des identifiants et des quantités.
-2. **Un paiement en ligne est relu chez CinetPay.** La notification reçue n'est qu'un signal. Montant et devise sont comparés.
+2. **Un paiement en ligne est relu chez Jèko.** La notification doit être signée, et n'est qu'un signal. Montant et devise sont comparés.
 3. **Rien ne s'efface dans les ventes.** Un remboursement est un paiement négatif. Un plat supprimé garde son nom et son prix dans les anciennes commandes.
 4. **La caisse se verrouille par le restaurant.** Dans `PaymentService` et `CashSessionService`, ne rien lire du restaurant avant `lockForUpdate()`.
 5. **Chaque donnée appartient à un restaurant.** Tout contrôleur vérifie cette appartenance avant de lire ou modifier.
@@ -35,6 +35,23 @@ Le dossier `Gerant` contient tous les écrans du restaurant, quel que soit le r�
 
 `SecurityHeaders` autorise `unsafe-eval`, dont Alpine a besoin. Aucun script en ligne ni domaine extérieur n'est autorisé : les données passent par le composant `x-data` (`resources/views/components/data.blade.php`) en JSON, les polices sont hébergées avec le site.
 
+## Paiement en ligne
+
+Seuls les abonnements se paient en ligne, par Jèko ([documentation](https://developer.jeko.africa)). L'argent va à la plateforme.
+
+1. Dans le Dashboard Jèko, créer un magasin réservé à Au Grin, puis une clé limitée à ce magasin avec la permission `payments:write`. Une clé inutilisée pendant 60 jours est révoquée.
+2. Dans `.env` : `JEKO_API_KEY`, `JEKO_API_KEY_ID`, `JEKO_STORE_ID` et `JEKO_WEBHOOK_SECRET`. Sans les trois premiers, un abonnement s'enregistre seulement depuis la plateforme.
+3. Chez Jèko, l'adresse du webhook est `https://votre-domaine/jeko/webhook`. Son secret n'est montré qu'une fois.
+4. Le serveur doit lancer `php artisan schedule:run` chaque minute. Jèko n'essaie d'envoyer une notification que pendant trois secondes : `payments:check` retrouve les paiements manqués.
+
+**Pas de mode test.** Chaque paiement déplace de l'argent réel. Jèko demande aussi des adresses de retour en HTTPS : un paiement ne peut pas partir d'une installation locale en HTTP.
+
+**Plafond.** Un compte Jèko sans pièce d'identité encaisse 200 000 F par mois au plus, moins que certains abonnements à l'année. Avec une pièce d'identité : 4 000 000 F.
+
+**Règles.** Un an coûte dix mois. Rien n'est prélevé automatiquement : le propriétaire paie à chaque échéance. L'essai de 30 jours démarre à la création du restaurant, sur le deuxième forfait par prix.
+
+**Commandes des clients.** Elles se paient sur place. `PaymentService::acceptsOnline` reste fermé : l'argent d'une commande appartient au restaurant et ne doit pas passer par le compte de la plateforme. Pour l'ouvrir, il faut le programme Service Provider de Jèko, qui donne une clé et un magasin par restaurant.
+
 ## Ajouter une fonctionnalité
 
 1. Droit d'accès : une entrée dans `Permission`, puis dans les rôles concernés.
@@ -44,8 +61,8 @@ Le dossier `Gerant` contient tous les écrans du restaurant, quel que soit le r�
 
 ## Limites connues
 
-- CinetPay n'a jamais été essayé avec de vraies clés, seulement avec des réponses simulées.
+- Jèko n'a jamais été essayé avec de vraies clés, seulement avec des réponses simulées. Le premier essai coûte de l'argent réel.
 - Le suivi interroge le serveur à intervalles réguliers. C'est simple et suffisant pour quelques dizaines de restaurants. Au-delà, étudier Laravel Reverb.
 - Une commande ne part pas hors ligne : le panier est gardé et le client renvoie au retour du réseau. Une file d'attente risquerait des doublons ou des commandes oubliées.
 - Pas de compte livreur, pas d'impression de ticket, pas d'envoi de SMS.
-- Les remboursements Mobile Money se font à la main. L'application les enregistre et signale ceux qui sont dus dans le journal.
+- Les remboursements en ligne se font à la main. L'application les enregistre et signale ceux qui sont dus dans le journal.

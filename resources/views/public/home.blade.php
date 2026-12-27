@@ -86,12 +86,13 @@
                     <div class="grid gap-2 border-b border-trait py-5 md:grid-cols-[1fr_2fr_auto] md:items-center">
                         <h3 class="text-2xl">{{ $plan->name }}</h3>
                         <p class="text-cendre">{{ $plan->max_tables }} tables, {{ $plan->max_menus }} {{ $plan->max_menus > 1 ? 'menus actifs' : 'menu actif' }}</p>
-                        <p class="font-titre text-2xl font-bold text-bissap"><x-money :amount="$plan->price_monthly"/> <span class="font-texte text-base font-normal text-cendre">par mois</span></p>
+                        <p class="font-titre text-2xl font-bold text-bissap"><x-money :amount="$plan->priceFor(1)"/> <span class="font-texte text-base font-normal text-cendre">par mois, ou <x-money :amount="$plan->priceFor(12)"/> par an</span></p>
                     </div>
                 @endforeach
             </div>
         @endif
-        <a class="btn-principal mt-8" href="{{ route('register') }}">Ouvrir un compte restaurant</a>
+        <p class="mt-8 text-lg"><strong>{{ App\Services\SubscriptionService::TRIAL_DAYS }} jours d'essai gratuit</strong>, sans carte ni paiement.</p>
+        <a class="btn-principal mt-4" href="{{ route('register') }}">Ouvrir un compte restaurant</a>
     </div>
 </section>
 @endsection

@@ -4,9 +4,7 @@ namespace App\Http\Controllers\Client;
 
 use App\Http\Controllers\Controller;
 use App\Models\Order;
-use App\Models\Payment;
 use App\Services\PaymentService;
-use Illuminate\Http\Request;
 
 class PaymentController extends Controller
 {
@@ -43,7 +41,7 @@ class PaymentController extends Controller
         ]);
     }
 
-    // CinetPay may send the customer back with GET or POST.
+    /** Opening this page proves nothing: the state is read back from Jèko. */
     public function return(Order $order)
     {
         $payment = $order->payments()->latest('id')->first();
@@ -53,25 +51,5 @@ class PaymentController extends Controller
         }
 
         return redirect()->route('client.track', $order);
-    }
-
-    // Only a signal: the real state is always read from CinetPay.
-    public function notify(Request $request)
-    {
-        $transactionId = $request->input('cpm_trans_id');
-
-        if (! is_string($transactionId) || $transactionId === '') {
-            return response('Missing transaction', 400);
-        }
-
-        $payment = Payment::where('transaction_id', $transactionId)->first();
-
-        if (! $payment) {
-            return response('Payment not found', 404);
-        }
-
-        $this->payments->refresh($payment);
-
-        return response('OK');
     }
 }
